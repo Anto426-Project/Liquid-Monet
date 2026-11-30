@@ -65,6 +65,7 @@ fun LiquidMenuItem(
     contentColor: Color = Color.Unspecified,
     selected: Boolean = false,
     destructive: Boolean = false,
+    selectedContentDescription: String? = "Selezionato",
 ) {
     val performance = LocalLiquidGlassPerformance.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -208,7 +209,7 @@ fun LiquidMenuItem(
             Spacer(modifier = Modifier.width(8.dp))
             Icon(
                 imageVector = LiquidIcons.Check,
-                contentDescription = "Selezionato",
+                contentDescription = selectedContentDescription,
                 tint = accentColor,
                 modifier = Modifier.size(18.dp),
             )

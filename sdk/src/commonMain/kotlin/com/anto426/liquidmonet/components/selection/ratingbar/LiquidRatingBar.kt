@@ -38,6 +38,7 @@ fun LiquidRatingBar(
     inactiveColor: Color = Color.Unspecified,
     enabled: Boolean = true,
     backdrop: Backdrop = emptyBackdrop(),
+    starContentDescription: (star: Int, maxStars: Int) -> String = { star, max -> "Valutazione $star su $max" },
 ) {
     val safeMaxStars = LiquidInputNormalization.positive(maxStars, "LiquidRatingBar maxStars")
     LiquidInputNormalization.positive(starSize, "LiquidRatingBar starSize")
@@ -69,7 +70,7 @@ fun LiquidRatingBar(
 
             LiquidIconButton(
                 icon = LiquidIcons.Star,
-                contentDescription = "Valutazione $i su $safeMaxStars",
+                contentDescription = starContentDescription(i, safeMaxStars),
                 onClick = { onRatingChanged(i) },
                 enabled = enabled,
                 size = starSize + 8.dp,

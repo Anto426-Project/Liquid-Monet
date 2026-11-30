@@ -244,6 +244,9 @@ fun LiquidLineChart(
     val suffix = if (valueSuffix.isBlank()) "" else " $valueSuffix"
     val selectedValue = valueFormatter(selectedEntry.value) + suffix
     val gridSteps = (style.gridLineCount - 1).coerceAtLeast(1)
+    val curvePath = remember { Path() }
+    val areaPath = remember { Path() }
+    val wavePath = remember { Path() }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -329,12 +332,15 @@ fun LiquidLineChart(
                             Offset(x, y)
                         }
 
-                    fun buildSmoothPath(pts: List<Offset>): Path = Path().apply {
-                        if (pts.isEmpty()) return@apply
-                        moveTo(pts[0].x, pts[0].y)
+                    fun populateSmoothPath(target: Path, pts: List<Offset>) {
+                        target.rewind()
+                        if (pts.isEmpty()) return
+                        target.moveTo(pts[0].x, pts[0].y)
                         if (!style.smoothCurves) {
-                            pts.drop(1).forEach { point -> lineTo(point.x, point.y) }
-                            return@apply
+                            for (i in 1 until pts.size) {
+                                target.lineTo(pts[i].x, pts[i].y)
+                            }
+                            return
                         }
                         val tension = style.curveTension
                         for (i in 0 until pts.size - 1) {
@@ -349,7 +355,7 @@ fun LiquidLineChart(
                             val cp2y = p2.y - (p3.y - p1.y) * (tension / 2f)
 
                             val segment = minOf(p1.y, p2.y)..maxOf(p1.y, p2.y)
-                            cubicTo(cp1x, cp1y.coerceIn(segment), cp2x, cp2y.coerceIn(segment), p2.x, p2.y)
+                            target.cubicTo(cp1x, cp1y.coerceIn(segment), cp2x, cp2y.coerceIn(segment), p2.x, p2.y)
                         }
                     }
 
@@ -417,17 +423,16 @@ fun LiquidLineChart(
                         if (pts.isEmpty()) continue
                         val seriesColor = resolvedColors[seriesIdx]
                         val isPrimary = seriesIdx == 0
-                        val curvePath = buildSmoothPath(pts)
+                        populateSmoothPath(curvePath, pts)
 
                         // Area fill
                         if (s.showArea && pts.size >= 2 && availableWidth > 0f && style.areaTopAlpha > 0f) {
                             val areaStart = s.areaStartColor ?: seriesColor
-                            val areaPath = Path().apply {
-                                addPath(curvePath)
-                                lineTo(pts.last().x, canvasHeight - paddingBottom)
-                                lineTo(pts.first().x, canvasHeight - paddingBottom)
-                                close()
-                            }
+                            areaPath.rewind()
+                            areaPath.addPath(curvePath)
+                            areaPath.lineTo(pts.last().x, canvasHeight - paddingBottom)
+                            areaPath.lineTo(pts.first().x, canvasHeight - paddingBottom)
+                            areaPath.close()
                             drawPath(
                                 path = areaPath,
                                 brush = Brush.verticalGradient(
@@ -443,19 +448,18 @@ fun LiquidLineChart(
 
                             if (isPrimary && style.showWaveOverlay) {
                                 val waveSteps = 32
-                                val wavePath = Path().apply {
-                                    moveTo(pts.first().x, canvasHeight)
-                                    for (i in 0..waveSteps) {
-                                        val wx = pts.first().x + (i.toFloat() / waveSteps) * availableWidth
-                                        val waveFactor = sin(wx / 48f + wavePhase) * 5.dp.toPx()
-                                        val progressX = (wx - pts.first().x) / availableWidth
-                                        val approxY = pts.first().y + (pts.last().y - pts.first().y) * progressX +
-                                            16.dp.toPx() + waveFactor
-                                        lineTo(wx, approxY)
-                                    }
-                                    lineTo(pts.last().x, canvasHeight)
-                                    close()
+                                wavePath.rewind()
+                                wavePath.moveTo(pts.first().x, canvasHeight)
+                                for (i in 0..waveSteps) {
+                                    val wx = pts.first().x + (i.toFloat() / waveSteps) * availableWidth
+                                    val waveFactor = sin(wx / 48f + wavePhase) * 5.dp.toPx()
+                                    val progressX = (wx - pts.first().x) / availableWidth
+                                    val approxY = pts.first().y + (pts.last().y - pts.first().y) * progressX +
+                                        16.dp.toPx() + waveFactor
+                                    wavePath.lineTo(wx, approxY)
                                 }
+                                wavePath.lineTo(pts.last().x, canvasHeight)
+                                wavePath.close()
                                 drawPath(
                                     path = wavePath,
                                     brush = Brush.verticalGradient(

@@ -81,6 +81,10 @@ fun LiquidTimePicker(
     state: LiquidTimePickerState,
     modifier: Modifier = Modifier,
     backdrop: Backdrop = emptyBackdrop(),
+    increaseHourContentDescription: String? = "Aumenta ore",
+    decreaseHourContentDescription: String? = "Diminuisci ore",
+    increaseMinuteContentDescription: String? = "Aumenta minuti",
+    decreaseMinuteContentDescription: String? = "Diminuisci minuti",
 ) {
     val scheme = MaterialTheme.colorScheme
     val colors = LiquidGlassTheme.colors
@@ -176,7 +180,7 @@ fun LiquidTimePicker(
                     LiquidIconButton(
                         icon = LiquidIcons.KeyboardArrowUp,
                         onClick = { stepHour(1) },
-                        contentDescription = "Aumenta ore",
+                        contentDescription = increaseHourContentDescription,
                         variant = LiquidIconButtonVariant.Ghost,
                         size = 40.dp,
                         backdrop = effectiveBackdrop,
@@ -187,7 +191,7 @@ fun LiquidTimePicker(
                     LiquidIconButton(
                         icon = LiquidIcons.KeyboardArrowUp,
                         onClick = { stepMinute(1) },
-                        contentDescription = "Aumenta minuti",
+                        contentDescription = increaseMinuteContentDescription,
                         variant = LiquidIconButtonVariant.Ghost,
                         size = 40.dp,
                         backdrop = effectiveBackdrop,
@@ -245,7 +249,7 @@ fun LiquidTimePicker(
                     LiquidIconButton(
                         icon = LiquidIcons.KeyboardArrowDown,
                         onClick = { stepHour(-1) },
-                        contentDescription = "Diminuisci ore",
+                        contentDescription = decreaseHourContentDescription,
                         variant = LiquidIconButtonVariant.Ghost,
                         size = 40.dp,
                         backdrop = effectiveBackdrop,
@@ -256,7 +260,7 @@ fun LiquidTimePicker(
                     LiquidIconButton(
                         icon = LiquidIcons.KeyboardArrowDown,
                         onClick = { stepMinute(-1) },
-                        contentDescription = "Diminuisci minuti",
+                        contentDescription = decreaseMinuteContentDescription,
                         variant = LiquidIconButtonVariant.Ghost,
                         size = 40.dp,
                         backdrop = effectiveBackdrop,

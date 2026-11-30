@@ -204,7 +204,7 @@ fun LiquidSwipeToDismissBox(
 
                         // 2. Organic Viscous Liquid Metaball Bridge with Pinch-Off Detachment
                         val isPinchedOff = dragFraction >= 1.05f
-                        liquidPath.reset()
+                        liquidPath.rewind()
 
                         if (!isPinchedOff) {
                             val neckWidth =
@@ -297,7 +297,7 @@ fun LiquidSwipeToDismissBox(
                         }
 
                         // 3. Specular Caustic Reflection Arc on the Droplet
-                        specularPath.reset()
+                        specularPath.rewind()
                         val arcRadius = podRadius * 0.80f
                         specularPath.addArc(
                             oval =

@@ -62,6 +62,7 @@ fun LiquidSearchBar(
     backdrop: Backdrop = emptyBackdrop(),
     onClose: (() -> Unit)? = null,
     onSearch: ((String) -> Unit)? = null,
+    searchIconContentDescription: String? = "Cerca",
 ) {
     val performance = LocalLiquidGlassPerformance.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -87,17 +88,15 @@ fun LiquidSearchBar(
         )
     val borderWidth = if (isFocused) 1.5.dp else 1.dp
 
-    // Fluid recoil on the main capsule as the water drop separates
+    // Fluid recoil on the main capsule as the water drop separates.
+    // Keep as State<Float> so the read is deferred to graphicsLayer (0 recompositions per frame).
     val dropletSeparating = query.isNotEmpty()
-    val recoilProgress by
+    val recoilProgress =
         LiquidSearchBarMotion.animateFloat(
             targetValue = if (dropletSeparating) 1f else 0f,
             performance = performance,
             label = "searchBarRecoil",
         )
-    val recoilWave = sin(recoilProgress.coerceIn(0f, 1f) * PI).toFloat()
-    val mainBodySquashX = 1f - recoilWave * 0.018f
-    val mainBodyStretchY = 1f + recoilWave * 0.012f
 
     val effectiveBackdrop = resolveLiquidGlassBackdrop(backdrop)
 
@@ -112,8 +111,9 @@ fun LiquidSearchBar(
                 Modifier.weight(1f)
                     .heightIn(min = 54.dp)
                     .graphicsLayer {
-                        scaleX = mainBodySquashX
-                        scaleY = mainBodyStretchY
+                        val recoilWave = sin(recoilProgress.value.coerceIn(0f, 1f) * PI).toFloat()
+                        scaleX = 1f - recoilWave * 0.018f
+                        scaleY = 1f + recoilWave * 0.012f
                         transformOrigin =
                             TransformOrigin(
                                 1f,
@@ -148,7 +148,7 @@ fun LiquidSearchBar(
                 ) {
                     Icon(
                         imageVector = LiquidIcons.Search,
-                        contentDescription = "Cerca",
+                        contentDescription = searchIconContentDescription,
                         tint = if (isFocused) primaryColor else contentColor.copy(alpha = 0.70f),
                         modifier = Modifier.size(22.dp),
                     )

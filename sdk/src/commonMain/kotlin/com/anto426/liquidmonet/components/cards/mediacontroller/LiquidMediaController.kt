@@ -15,7 +15,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -77,6 +77,11 @@ fun LiquidMediaController(
     animatePlaybackGlow: Boolean = true,
     progressState: State<Float>? = null,
     currentTimeState: State<String>? = null,
+    artworkContentDescription: String? = "Album",
+    previousContentDescription: String? = "Precedente",
+    nextContentDescription: String? = "Successivo",
+    playContentDescription: String? = "Play",
+    pauseContentDescription: String? = "Pausa",
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val primaryColor = colorScheme.primary
@@ -95,26 +100,26 @@ fun LiquidMediaController(
     }
     val effectiveProgressState: State<Float> = progressState ?: internalProgressState
     if (progressState == null) {
-        LaunchedEffect(progress) {
-            internalProgressState.floatValue = LiquidInputNormalization.unit(progress)
+        val normalizedProgress = LiquidInputNormalization.unit(progress)
+        SideEffect {
+            internalProgressState.floatValue = normalizedProgress
         }
     }
     val effectiveCurrentTimeState = currentTimeState ?: rememberUpdatedState(currentTime)
 
     // Vibrant infinite breathing pulse while music is playing.
-    val playPulse =
+    // Keep as State<Float> so the read is deferred to onDrawBehind (0 recompositions per frame).
+    val playPulseState: State<Float> =
         if (animatePlaybackGlow && isPlaying && performance.animateBackground) {
             val infiniteTransition = rememberLiquidInfiniteTransition(label = "MusicPlaybackPulse")
-            val pulse by
-                LiquidMediaControllerMotion.rememberPlayPulse(
-                    transition = infiniteTransition,
-                    initialValue = 0f,
-                    targetValue = 1f,
-                    label = "PlayPulse",
-                )
-            pulse
+            LiquidMediaControllerMotion.rememberPlayPulse(
+                transition = infiniteTransition,
+                initialValue = 0f,
+                targetValue = 1f,
+                label = "PlayPulse",
+            )
         } else {
-            0f
+            remember { mutableFloatStateOf(0f) }
         }
 
     // Touch feedback highlights
@@ -159,7 +164,7 @@ fun LiquidMediaController(
                 ) {
                     LiquidIconButton(
                         icon = LiquidIcons.MusicNote,
-                        contentDescription = "Album",
+                        contentDescription = artworkContentDescription,
                         onClick = onPlayPauseClick,
                         enabled = enabled,
                         size = 56.dp,
@@ -235,7 +240,7 @@ fun LiquidMediaController(
                 ) {
                     LiquidIconButton(
                         icon = LiquidIcons.SkipPrevious,
-                        contentDescription = "Precedente",
+                        contentDescription = previousContentDescription,
                         onClick = onPreviousClick,
                         enabled = enabled,
                         size = 48.dp,
@@ -244,7 +249,7 @@ fun LiquidMediaController(
                     )
                     LiquidIconButton(
                         icon = if (isPlaying) LiquidIcons.Pause else LiquidIcons.PlayArrow,
-                        contentDescription = if (isPlaying) "Pausa" else "Play",
+                        contentDescription = if (isPlaying) pauseContentDescription else playContentDescription,
                         onClick = onPlayPauseClick,
                         enabled = enabled,
                         size = 60.dp,
@@ -270,14 +275,14 @@ fun LiquidMediaController(
                                         glow,
                                         radius,
                                         center,
-                                        alpha = 0.7f + 0.3f * playPulse,
+                                        alpha = 0.7f + 0.3f * playPulseState.value,
                                     )
                                 }
                             },
                     )
                     LiquidIconButton(
                         icon = LiquidIcons.SkipNext,
-                        contentDescription = "Successivo",
+                        contentDescription = nextContentDescription,
                         onClick = onNextClick,
                         enabled = enabled,
                         size = 48.dp,

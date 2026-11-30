@@ -101,6 +101,7 @@ fun LiquidTagInput(
     backdrop: Backdrop = emptyLiquidGlassBackdrop(),
     backdropPolicy: LiquidGlassBackdropPolicy = LiquidGlassBackdropPolicy.SceneFirst,
     legibility: LiquidGlassLegibility = LocalLiquidGlassLegibility.current,
+    addTagContentDescription: String? = "Aggiungi tag",
 ) {
     maxTags?.let { LiquidInputNormalization.positive(it, "LiquidTagInput maxTags") }
 
@@ -265,7 +266,7 @@ fun LiquidTagInput(
                         if (draft.isNotBlank()) {
                             LiquidIconButton(
                                 icon = LiquidIcons.Add,
-                                contentDescription = "Aggiungi tag",
+                                contentDescription = addTagContentDescription,
                                 onClick = { commitDraft() },
                                 size = 34.dp,
                                 iconSize = 18.dp,

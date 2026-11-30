@@ -72,6 +72,7 @@ fun LiquidSnackbar(
     onDismiss: (() -> Unit)? = null,
     backdrop: Backdrop = emptyLiquidGlassBackdrop(),
     backdropPolicy: LiquidGlassBackdropPolicy = LiquidGlassBackdropPolicy.SceneFirst,
+    dismissContentDescription: String? = "Chiudi",
 ) {
     val performance = LocalLiquidGlassPerformance.current
     val offsetX = remember { LiquidFloatMotion(0f) }
@@ -206,7 +207,7 @@ fun LiquidSnackbar(
                 if (onDismiss != null) {
                     LiquidIconButton(
                         icon = LiquidIcons.Close,
-                        contentDescription = "Chiudi",
+                        contentDescription = dismissContentDescription,
                         onClick = onDismiss,
                         iconSize = 18.dp,
                         variant = LiquidIconButtonVariant.Ghost,

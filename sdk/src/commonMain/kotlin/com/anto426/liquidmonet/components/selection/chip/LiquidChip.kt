@@ -58,6 +58,7 @@ fun LiquidChip(
     shape: Shape = Capsule(),
     backdrop: Backdrop = emptyBackdrop(),
     tint: Color = Color.Unspecified,
+    closeContentDescription: String? = "Rimuovi",
 ) {
     val interactiveHighlight = rememberLiquidControlHighlight()
     val performance = LocalLiquidGlassPerformance.current
@@ -186,7 +187,7 @@ fun LiquidChip(
             if (onCloseClick != null) {
                 LiquidIconButton(
                     icon = LiquidIcons.Close,
-                    contentDescription = "Rimuovi",
+                    contentDescription = closeContentDescription,
                     onClick = onCloseClick,
                     enabled = enabled,
                     size = 20.dp,
