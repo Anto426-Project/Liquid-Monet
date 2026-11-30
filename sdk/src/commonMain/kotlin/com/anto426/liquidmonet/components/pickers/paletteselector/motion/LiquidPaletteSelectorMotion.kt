@@ -1,6 +1,7 @@
 package com.anto426.liquidmonet.components.pickers.paletteselector.motion
 
-import androidx.compose.animation.*
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember

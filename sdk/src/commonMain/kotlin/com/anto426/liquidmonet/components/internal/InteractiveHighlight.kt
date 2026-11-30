@@ -123,7 +123,7 @@ half4 main(float2 coord) {
 
             if (clipShape != null) {
                 if (lastClipSize != size || lastClipShape != clipShape) {
-                    clipPath.reset()
+                    clipPath.rewind()
                     clipPath.addOutline(clipShape.createOutline(size, layoutDirection, this))
                     lastClipSize = size
                     lastClipShape = clipShape

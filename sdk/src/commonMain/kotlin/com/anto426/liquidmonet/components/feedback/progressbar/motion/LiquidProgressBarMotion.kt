@@ -22,6 +22,36 @@ import kotlin.math.sin
 internal object LiquidProgressBarMotion {
     private val FluidWaveTravelEasing = CubicBezierEasing(0.36f, 0.0f, 0.24f, 1.0f)
 
+    private val WavePhaseSpec =
+        infiniteRepeatable<Float>(
+            animation = tween(durationMillis = 1750, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        )
+
+    private val ShimmerOffsetSpec =
+        infiniteRepeatable<Float>(
+            animation = tween(durationMillis = 2100, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        )
+
+    private val IndeterminateTravelSpec =
+        infiniteRepeatable<Float>(
+            animation = tween(durationMillis = 1680, easing = FluidWaveTravelEasing),
+            repeatMode = RepeatMode.Restart,
+        )
+
+    private val RotationSpec =
+        infiniteRepeatable<Float>(
+            animation = tween(durationMillis = 1150, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        )
+
+    private val SweepCycleSpec =
+        infiniteRepeatable<Float>(
+            animation = tween(durationMillis = 1450, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        )
+
     @Immutable
     internal data class CircularArcState(
         val startAngle: Float,
@@ -50,13 +80,7 @@ internal object LiquidProgressBarMotion {
         transition.animateFloat(
             initialValue = initialValue,
             targetValue = targetValue,
-            animationSpec =
-                remember {
-                    infiniteRepeatable(
-                        animation = tween(durationMillis = 1750, easing = LinearEasing),
-                        repeatMode = RepeatMode.Restart,
-                    )
-                },
+            animationSpec = WavePhaseSpec,
             label = label,
         )
 
@@ -70,13 +94,7 @@ internal object LiquidProgressBarMotion {
         transition.animateFloat(
             initialValue = initialValue,
             targetValue = targetValue,
-            animationSpec =
-                remember {
-                    infiniteRepeatable(
-                        animation = tween(durationMillis = 2100, easing = LinearEasing),
-                        repeatMode = RepeatMode.Restart,
-                    )
-                },
+            animationSpec = ShimmerOffsetSpec,
             label = label,
         )
 
@@ -90,13 +108,7 @@ internal object LiquidProgressBarMotion {
         transition.animateFloat(
             initialValue = initialValue,
             targetValue = targetValue,
-            animationSpec =
-                remember {
-                    infiniteRepeatable(
-                        animation = tween(durationMillis = 1680, easing = FluidWaveTravelEasing),
-                        repeatMode = RepeatMode.Restart,
-                    )
-                },
+            animationSpec = IndeterminateTravelSpec,
             label = label,
         )
 
@@ -110,13 +122,7 @@ internal object LiquidProgressBarMotion {
         transition.animateFloat(
             initialValue = initialValue,
             targetValue = targetValue,
-            animationSpec =
-                remember {
-                    infiniteRepeatable(
-                        animation = tween(durationMillis = 1150, easing = LinearEasing),
-                        repeatMode = RepeatMode.Restart,
-                    )
-                },
+            animationSpec = RotationSpec,
             label = label,
         )
 
@@ -130,13 +136,7 @@ internal object LiquidProgressBarMotion {
         transition.animateFloat(
             initialValue = initialValue,
             targetValue = targetValue,
-            animationSpec =
-                remember {
-                    infiniteRepeatable(
-                        animation = tween(durationMillis = 1450, easing = LinearEasing),
-                        repeatMode = RepeatMode.Restart,
-                    )
-                },
+            animationSpec = SweepCycleSpec,
             label = label,
         )
 

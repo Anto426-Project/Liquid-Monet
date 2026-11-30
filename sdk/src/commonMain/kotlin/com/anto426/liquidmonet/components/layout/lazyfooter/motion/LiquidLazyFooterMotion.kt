@@ -1,6 +1,15 @@
 package com.anto426.liquidmonet.components.layout.lazyfooter.motion
 
-import androidx.compose.animation.*
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.TransformOrigin

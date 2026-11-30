@@ -24,11 +24,10 @@ internal class RuntimeShaderCacheImpl(
             if (runtimeShaders.size >= MaxEntries) runtimeShaders.remove(runtimeShaders.keys.first())
             runtimeShaders[key] = Prepared(string, shader)
             shader
-        } catch (t: Throwable) {
+        } catch (_: Exception) {
             // A corrected source may retry the same key; an unchanged rejected program may not.
             if (rejectedShaders.size >= MaxEntries) rejectedShaders.remove(rejectedShaders.keys.first())
             rejectedShaders[key] = string
-            t.printStackTrace()
             null
         }
     }

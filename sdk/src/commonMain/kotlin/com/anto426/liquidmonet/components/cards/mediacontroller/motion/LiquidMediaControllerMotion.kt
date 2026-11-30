@@ -1,11 +1,21 @@
 package com.anto426.liquidmonet.components.cards.mediacontroller.motion
 
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.InfiniteTransition
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
-import androidx.compose.runtime.remember
 
 internal object LiquidMediaControllerMotion {
+    private val PlayPulseSpec =
+        infiniteRepeatable<Float>(
+            animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        )
+
     @Composable
     fun rememberPlayPulse(
         transition: InfiniteTransition,
@@ -14,14 +24,9 @@ internal object LiquidMediaControllerMotion {
         label: String,
     ): State<Float> =
         transition.animateFloat(
-            initialValue,
-            targetValue,
-            remember() {
-                infiniteRepeatable(
-                    animation = tween(durationMillis = 2400, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse,
-                )
-            },
+            initialValue = initialValue,
+            targetValue = targetValue,
+            animationSpec = PlayPulseSpec,
             label = label,
         )
 }

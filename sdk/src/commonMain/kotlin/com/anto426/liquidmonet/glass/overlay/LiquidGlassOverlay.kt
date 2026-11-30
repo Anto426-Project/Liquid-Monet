@@ -71,13 +71,6 @@ class LiquidGlassOverlayState internal constructor() {
             )
     }
 
-    internal fun updateAnchor(key: Any, anchorBoundsInWindow: Rect) {
-        val current = entry ?: return
-        if (current.key == key && current.anchorBoundsInWindow != anchorBoundsInWindow) {
-            entry = current.copy(anchorBoundsInWindow = anchorBoundsInWindow)
-        }
-    }
-
     internal fun dismiss(key: Any? = null, notifyOnDismiss: Boolean = true) {
         val current = entry ?: return
         if (key != null && current.key != key) return

@@ -2,6 +2,7 @@ package com.anto426.liquidmonet.glass.runtime
 
 import android.content.Context
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -99,6 +100,8 @@ internal object LiquidGlassDeviceCalibration {
             workerScope.launch {
                 try {
                     LiquidGlassShaderWarmup.prepare(context, calibrated)
+                } catch (error: CancellationException) {
+                    throw error
                 } catch (_: Throwable) {
                     // Non-fatal background warmup
                 }

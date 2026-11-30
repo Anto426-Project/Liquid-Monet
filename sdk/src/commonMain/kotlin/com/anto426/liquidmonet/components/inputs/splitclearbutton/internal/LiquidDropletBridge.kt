@@ -29,7 +29,7 @@ internal fun Modifier.liquidDropletBridge(
             val halfNeck = size.height * 0.12f * ((0.94f - phase) / 0.44f).coerceIn(0f, 1f)
             val center = size.height / 2f
             fun x(value: Float): Float = if (rtl) size.width - value else value
-            neck.reset()
+            neck.rewind()
             neck.moveTo(x(edge - 1f), center - halfNeck)
             neck.cubicTo(
                 x(edge + gapPixels * 0.35f),

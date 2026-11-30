@@ -472,8 +472,8 @@ private class DrawBackdropNode(
             effectScope.apply(effects)
             graphicsLayer?.renderEffect = effectScope.renderEffect
             padding = effectScope.padding
-        } catch (t: Throwable) {
-            t.printStackTrace()
+        } catch (_: Exception) {
+            graphicsLayer?.renderEffect = null
         }
     }
 

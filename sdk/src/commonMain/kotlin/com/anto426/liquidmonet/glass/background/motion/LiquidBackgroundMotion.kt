@@ -1,6 +1,11 @@
 package com.anto426.liquidmonet.glass.background.motion
 
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.InfiniteTransition
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
@@ -31,21 +36,7 @@ internal object LiquidBackgroundMotion {
         label: String,
         normalizedSpeed: Float,
     ): State<Float> =
-        transition.animateFloat(
-            initialValue,
-            targetValue,
-            remember(normalizedSpeed) {
-                infiniteRepeatable(
-                    animation =
-                        tween(
-                            (22000 / normalizedSpeed).toInt().coerceAtLeast(100),
-                            easing = LinearEasing,
-                        ),
-                    repeatMode = RepeatMode.Restart,
-                )
-            },
-            label = label,
-        )
+        rememberPhase(transition, initialValue, targetValue, label, 22_000, normalizedSpeed)
 
     @Composable
     fun rememberP2(
@@ -55,21 +46,7 @@ internal object LiquidBackgroundMotion {
         label: String,
         normalizedSpeed: Float,
     ): State<Float> =
-        transition.animateFloat(
-            initialValue,
-            targetValue,
-            remember(normalizedSpeed) {
-                infiniteRepeatable(
-                    animation =
-                        tween(
-                            (29000 / normalizedSpeed).toInt().coerceAtLeast(100),
-                            easing = LinearEasing,
-                        ),
-                    repeatMode = RepeatMode.Restart,
-                )
-            },
-            label = label,
-        )
+        rememberPhase(transition, initialValue, targetValue, label, 29_000, normalizedSpeed)
 
     @Composable
     fun rememberP3(
@@ -79,21 +56,7 @@ internal object LiquidBackgroundMotion {
         label: String,
         normalizedSpeed: Float,
     ): State<Float> =
-        transition.animateFloat(
-            initialValue,
-            targetValue,
-            remember(normalizedSpeed) {
-                infiniteRepeatable(
-                    animation =
-                        tween(
-                            (37000 / normalizedSpeed).toInt().coerceAtLeast(100),
-                            easing = LinearEasing,
-                        ),
-                    repeatMode = RepeatMode.Restart,
-                )
-            },
-            label = label,
-        )
+        rememberPhase(transition, initialValue, targetValue, label, 37_000, normalizedSpeed)
 
     @Composable
     fun rememberP4(
@@ -103,19 +66,31 @@ internal object LiquidBackgroundMotion {
         label: String,
         normalizedSpeed: Float,
     ): State<Float> =
+        rememberPhase(transition, initialValue, targetValue, label, 17_000, normalizedSpeed)
+
+    @Composable
+    private fun rememberPhase(
+        transition: InfiniteTransition,
+        initialValue: Float,
+        targetValue: Float,
+        label: String,
+        baseDurationMillis: Int,
+        normalizedSpeed: Float,
+    ): State<Float> =
         transition.animateFloat(
-            initialValue,
-            targetValue,
-            remember(normalizedSpeed) {
-                infiniteRepeatable(
-                    animation =
-                        tween(
-                            (17000 / normalizedSpeed).toInt().coerceAtLeast(100),
-                            easing = LinearEasing,
-                        ),
-                    repeatMode = RepeatMode.Restart,
-                )
-            },
+            initialValue = initialValue,
+            targetValue = targetValue,
+            animationSpec =
+                remember(baseDurationMillis, normalizedSpeed) {
+                    infiniteRepeatable(
+                        animation =
+                            tween(
+                                (baseDurationMillis / normalizedSpeed).toInt().coerceAtLeast(100),
+                                easing = LinearEasing,
+                            ),
+                        repeatMode = RepeatMode.Restart,
+                    )
+                },
             label = label,
         )
 }
