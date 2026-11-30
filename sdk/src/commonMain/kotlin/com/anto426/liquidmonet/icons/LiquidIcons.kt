@@ -1,16 +1,27 @@
-package com.anto426.liquidmonet.icons
+﻿package com.anto426.liquidmonet.icons
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
+private val IconFill = SolidColor(Color.Black)
+
+private inline fun materialIcon(
+    name: String,
+    pathFillType: PathFillType = PathFillType.NonZero,
+    crossinline block: PathBuilder.() -> Unit,
+): Lazy<ImageVector> = lazy {
+    ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
+        .path(fill = IconFill, pathFillType = pathFillType) { block() }
+        .build()
+}
+
 object LiquidIcons {
-    val Search: ImageVector by lazy {
-        ImageVector.Builder("Search", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Search: ImageVector by materialIcon("Search") {
                 moveTo(15.5f, 14.0f)
                 horizontalLineToRelative(-0.79f)
                 lineToRelative(-0.28f, -0.27f)
@@ -31,12 +42,9 @@ object LiquidIcons {
                 reflectiveCurveTo(14.0f, 7.01f, 14.0f, 9.5f)
                 reflectiveCurveTo(11.99f, 14.0f, 9.5f, 14.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Close: ImageVector by lazy {
-        ImageVector.Builder("Close", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Close: ImageVector by materialIcon("Close") {
                 moveTo(19.0f, 6.41f)
                 lineTo(17.59f, 5.0f)
                 lineTo(12.0f, 10.59f)
@@ -50,12 +58,9 @@ object LiquidIcons {
                 lineTo(19.0f, 17.59f)
                 lineTo(13.41f, 12.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Check: ImageVector by lazy {
-        ImageVector.Builder("Check", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Check: ImageVector by materialIcon("Check") {
                 moveTo(9.0f, 16.17f)
                 lineTo(4.83f, 12.0f)
                 lineToRelative(-1.42f, 1.41f)
@@ -63,12 +68,9 @@ object LiquidIcons {
                 lineTo(21.0f, 7.0f)
                 lineToRelative(-1.41f, -1.41f)
                 close()
-            }.build()
-    }
+            }
 
-    val ArrowBack: ImageVector by lazy {
-        ImageVector.Builder("ArrowBack", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val ArrowBack: ImageVector by materialIcon("ArrowBack") {
                 moveTo(20.0f, 11.0f)
                 horizontalLineTo(7.83f)
                 lineToRelative(5.59f, -5.59f)
@@ -80,12 +82,9 @@ object LiquidIcons {
                 horizontalLineTo(20.0f)
                 verticalLineToRelative(-2.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val ArrowForward: ImageVector by lazy {
-        ImageVector.Builder("ArrowForward", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val ArrowForward: ImageVector by materialIcon("ArrowForward") {
                 moveTo(12.0f, 4.0f)
                 lineToRelative(-1.41f, 1.41f)
                 lineTo(16.17f, 11.0f)
@@ -96,12 +95,9 @@ object LiquidIcons {
                 lineTo(12.0f, 20.0f)
                 lineToRelative(8.0f, -8.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Info: ImageVector by lazy {
-        ImageVector.Builder("Info", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Info: ImageVector by materialIcon("Info") {
                 moveTo(12.0f, 2.0f)
                 curveTo(6.48f, 2.0f, 2.0f, 6.48f, 2.0f, 12.0f)
                 reflectiveCurveToRelative(4.48f, 10.0f, 10.0f, 10.0f)
@@ -120,12 +116,9 @@ object LiquidIcons {
                 horizontalLineToRelative(2.0f)
                 verticalLineToRelative(2.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Warning: ImageVector by lazy {
-        ImageVector.Builder("Warning", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Warning: ImageVector by materialIcon("Warning") {
                 moveTo(1.0f, 21.0f)
                 horizontalLineToRelative(22.0f)
                 lineTo(12.0f, 2.0f)
@@ -143,22 +136,16 @@ object LiquidIcons {
                 horizontalLineToRelative(2.0f)
                 verticalLineToRelative(4.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val PlayArrow: ImageVector by lazy {
-        ImageVector.Builder("PlayArrow", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val PlayArrow: ImageVector by materialIcon("PlayArrow") {
                 moveTo(8.0f, 5.0f)
                 verticalLineToRelative(14.0f)
                 lineToRelative(11.0f, -7.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Home: ImageVector by lazy {
-        ImageVector.Builder("Home", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Home: ImageVector by materialIcon("Home") {
                 moveTo(10.0f, 20.0f)
                 verticalLineToRelative(-6.0f)
                 horizontalLineToRelative(4.0f)
@@ -171,12 +158,9 @@ object LiquidIcons {
                 horizontalLineToRelative(3.0f)
                 verticalLineToRelative(8.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Settings: ImageVector by lazy {
-        ImageVector.Builder("Settings", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Settings: ImageVector by materialIcon("Settings") {
                 moveTo(19.14f, 12.94f)
                 curveToRelative(0.04f, -0.3f, 0.06f, -0.61f, 0.06f, -0.94f)
                 curveToRelative(0.0f, -0.32f, -0.02f, -0.64f, -0.07f, -0.94f)
@@ -223,12 +207,9 @@ object LiquidIcons {
                 reflectiveCurveToRelative(3.6f, 1.62f, 3.6f, 3.6f)
                 reflectiveCurveToRelative(-1.62f, 3.6f, -3.6f, 3.6f)
                 close()
-            }.build()
-    }
+            }
 
-    val Notifications: ImageVector by lazy {
-        ImageVector.Builder("Notifications", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Notifications: ImageVector by materialIcon("Notifications") {
                 moveTo(12.0f, 22.0f)
                 curveToRelative(1.1f, 0.0f, 2.0f, -0.9f, 2.0f, -2.0f)
                 horizontalLineToRelative(-4.0f)
@@ -249,12 +230,9 @@ object LiquidIcons {
                 verticalLineToRelative(-1.0f)
                 lineToRelative(-2.0f, -2.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Star: ImageVector by lazy {
-        ImageVector.Builder("Star", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Star: ImageVector by materialIcon("Star") {
                 moveTo(12.0f, 17.27f)
                 lineTo(18.18f, 21.0f)
                 lineToRelative(-1.64f, -7.03f)
@@ -266,12 +244,9 @@ object LiquidIcons {
                 lineToRelative(5.46f, 4.73f)
                 lineTo(5.82f, 21.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val MoreVert: ImageVector by lazy {
-        ImageVector.Builder("MoreVert", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val MoreVert: ImageVector by materialIcon("MoreVert") {
                 moveTo(12.0f, 8.0f)
                 curveToRelative(1.1f, 0.0f, 2.0f, -0.9f, 2.0f, -2.0f)
                 reflectiveCurveToRelative(-0.9f, -2.0f, -2.0f, -2.0f)
@@ -290,12 +265,9 @@ object LiquidIcons {
                 reflectiveCurveToRelative(2.0f, -0.9f, 2.0f, -2.0f)
                 reflectiveCurveToRelative(-0.9f, -2.0f, -2.0f, -2.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Refresh: ImageVector by lazy {
-        ImageVector.Builder("Refresh", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Refresh: ImageVector by materialIcon("Refresh") {
                 moveTo(17.65f, 6.35f)
                 curveTo(16.2f, 4.9f, 14.21f, 4.0f, 12.0f, 4.0f)
                 curveToRelative(-4.42f, 0.0f, -7.99f, 3.58f, -7.99f, 8.0f)
@@ -311,12 +283,9 @@ object LiquidIcons {
                 verticalLineTo(4.0f)
                 lineToRelative(-2.35f, 2.35f)
                 close()
-            }.build()
-    }
+            }
 
-    val Phone: ImageVector by lazy {
-        ImageVector.Builder("Phone", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Phone: ImageVector by materialIcon("Phone") {
                 moveTo(6.62f, 10.79f)
                 curveToRelative(1.44f, 2.83f, 3.76f, 5.14f, 6.59f, 6.59f)
                 lineToRelative(2.2f, -2.2f)
@@ -333,12 +302,9 @@ object LiquidIcons {
                 curveToRelative(0.11f, 0.35f, 0.03f, 0.74f, -0.25f, 1.02f)
                 lineToRelative(-2.2f, 2.2f)
                 close()
-            }.build()
-    }
+            }
 
-    val AccountCircle: ImageVector by lazy {
-        ImageVector.Builder("AccountCircle", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val AccountCircle: ImageVector by materialIcon("AccountCircle") {
                 moveTo(12.0f, 2.0f)
                 curveTo(6.48f, 2.0f, 2.0f, 6.48f, 2.0f, 12.0f)
                 reflectiveCurveToRelative(4.48f, 10.0f, 10.0f, 10.0f)
@@ -357,12 +323,9 @@ object LiquidIcons {
                 reflectiveCurveToRelative(4.45f, 0.8f, 6.14f, 2.12f)
                 curveTo(16.43f, 19.18f, 14.03f, 20.0f, 12.0f, 20.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Lock: ImageVector by lazy {
-        ImageVector.Builder("Lock", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Lock: ImageVector by materialIcon("Lock") {
                 moveTo(18.0f, 8.0f)
                 horizontalLineToRelative(-1.0f)
                 verticalLineTo(6.0f)
@@ -391,12 +354,9 @@ object LiquidIcons {
                 verticalLineToRelative(2.0f)
                 horizontalLineTo(9.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Share: ImageVector by lazy {
-        ImageVector.Builder("Share", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Share: ImageVector by materialIcon("Share") {
                 moveTo(18.0f, 16.08f)
                 curveToRelative(-0.76f, 0.0f, -1.44f, 0.3f, -1.96f, 0.77f)
                 lineTo(8.91f, 12.7f)
@@ -419,12 +379,9 @@ object LiquidIcons {
                 reflectiveCurveToRelative(2.92f, -1.31f, 2.92f, -2.92f)
                 curveToRelative(0.0f, -1.61f, -1.31f, -2.92f, -2.92f, -2.92f)
                 close()
-            }.build()
-    }
+            }
 
-    val Delete: ImageVector by lazy {
-        ImageVector.Builder("Delete", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Delete: ImageVector by materialIcon("Delete") {
                 moveTo(6.0f, 19.0f)
                 curveToRelative(0.0f, 1.1f, 0.9f, 2.0f, 2.0f, 2.0f)
                 horizontalLineToRelative(8.0f)
@@ -443,12 +400,9 @@ object LiquidIcons {
                 horizontalLineToRelative(14.0f)
                 verticalLineTo(4.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Edit: ImageVector by lazy {
-        ImageVector.Builder("Edit", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Edit: ImageVector by materialIcon("Edit") {
                 moveTo(3.0f, 17.25f)
                 verticalLineTo(21.0f)
                 horizontalLineToRelative(3.75f)
@@ -464,12 +418,9 @@ object LiquidIcons {
                 lineToRelative(3.75f, 3.75f)
                 lineToRelative(1.83f, -1.83f)
                 close()
-            }.build()
-    }
+            }
 
-    val Calendar: ImageVector by lazy {
-        ImageVector.Builder("Calendar", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Calendar: ImageVector by materialIcon("Calendar") {
                 moveTo(19.0f, 4.0f)
                 horizontalLineToRelative(-1.0f)
                 verticalLineTo(2.0f)
@@ -500,12 +451,9 @@ object LiquidIcons {
                 horizontalLineToRelative(14.0f)
                 verticalLineToRelative(2.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Time: ImageVector by lazy {
-        ImageVector.Builder("Time", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Time: ImageVector by materialIcon("Time") {
                 moveTo(11.99f, 2.0f)
                 curveTo(6.47f, 2.0f, 2.0f, 6.48f, 2.0f, 12.0f)
                 reflectiveCurveToRelative(4.47f, 10.0f, 9.99f, 10.0f)
@@ -526,12 +474,9 @@ object LiquidIcons {
                 lineToRelative(-4.5f, -2.67f)
                 verticalLineTo(7.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Visibility: ImageVector by lazy {
-        ImageVector.Builder("Visibility", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Visibility: ImageVector by materialIcon("Visibility") {
                 moveTo(12.0f, 4.5f)
                 curveTo(7.0f, 4.5f, 2.73f, 7.61f, 1.0f, 12.0f)
                 curveToRelative(1.73f, 4.39f, 6.0f, 7.5f, 11.0f, 7.5f)
@@ -550,12 +495,9 @@ object LiquidIcons {
                 reflectiveCurveToRelative(3.0f, -1.34f, 3.0f, -3.0f)
                 reflectiveCurveToRelative(-1.34f, -3.0f, -3.0f, -3.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val VisibilityOff: ImageVector by lazy {
-        ImageVector.Builder("VisibilityOff", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val VisibilityOff: ImageVector by materialIcon("VisibilityOff") {
                 moveTo(12.0f, 7.0f)
                 curveToRelative(2.76f, 0.0f, 5.0f, 2.24f, 5.0f, 5.0f)
                 curveToRelative(0.0f, 0.65f, -0.13f, 1.26f, -0.36f, 1.83f)
@@ -588,12 +530,9 @@ object LiquidIcons {
                 curveToRelative(-2.76f, 0.0f, -5.0f, -2.24f, -5.0f, -5.0f)
                 curveToRelative(0.0f, -0.79f, 0.2f, -1.53f, 0.53f, -2.2f)
                 close()
-            }.build()
-    }
+            }
 
-    val Add: ImageVector by lazy {
-        ImageVector.Builder("Add", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Add: ImageVector by materialIcon("Add") {
                 moveTo(19.0f, 13.0f)
                 horizontalLineToRelative(-6.0f)
                 verticalLineToRelative(6.0f)
@@ -608,24 +547,18 @@ object LiquidIcons {
                 horizontalLineToRelative(6.0f)
                 verticalLineToRelative(2.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Remove: ImageVector by lazy {
-        ImageVector.Builder("Remove", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Remove: ImageVector by materialIcon("Remove") {
                 moveTo(19.0f, 13.0f)
                 horizontalLineTo(5.0f)
                 verticalLineToRelative(-2.0f)
                 horizontalLineToRelative(14.0f)
                 verticalLineToRelative(2.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val KeyboardArrowDown: ImageVector by lazy {
-        ImageVector.Builder("KeyboardArrowDown", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val KeyboardArrowDown: ImageVector by materialIcon("KeyboardArrowDown") {
                 moveTo(7.41f, 8.59f)
                 lineTo(12.0f, 13.17f)
                 lineToRelative(4.59f, -4.58f)
@@ -634,12 +567,9 @@ object LiquidIcons {
                 lineToRelative(-6.0f, -6.0f)
                 lineToRelative(1.41f, -1.41f)
                 close()
-            }.build()
-    }
+            }
 
-    val KeyboardArrowUp: ImageVector by lazy {
-        ImageVector.Builder("KeyboardArrowUp", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val KeyboardArrowUp: ImageVector by materialIcon("KeyboardArrowUp") {
                 moveTo(7.41f, 15.41f)
                 lineTo(12.0f, 10.83f)
                 lineToRelative(4.59f, 4.58f)
@@ -648,12 +578,9 @@ object LiquidIcons {
                 lineToRelative(-6.0f, 6.0f)
                 lineToRelative(1.41f, 1.41f)
                 close()
-            }.build()
-    }
+            }
 
-    val ChevronLeft: ImageVector by lazy {
-        ImageVector.Builder("ChevronLeft", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val ChevronLeft: ImageVector by materialIcon("ChevronLeft") {
                 moveTo(15.41f, 7.41f)
                 lineTo(14.0f, 6.0f)
                 lineToRelative(-6.0f, 6.0f)
@@ -661,12 +588,9 @@ object LiquidIcons {
                 lineToRelative(1.41f, -1.41f)
                 lineTo(10.83f, 12.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val ChevronRight: ImageVector by lazy {
-        ImageVector.Builder("ChevronRight", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val ChevronRight: ImageVector by materialIcon("ChevronRight") {
                 moveTo(10.0f, 6.0f)
                 lineTo(8.59f, 7.41f)
                 lineTo(13.17f, 12.0f)
@@ -674,12 +598,9 @@ object LiquidIcons {
                 lineTo(10.0f, 18.0f)
                 lineToRelative(6.0f, -6.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Pause: ImageVector by lazy {
-        ImageVector.Builder("Pause", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Pause: ImageVector by materialIcon("Pause") {
                 moveTo(6.0f, 19.0f)
                 horizontalLineToRelative(4.0f)
                 verticalLineTo(5.0f)
@@ -692,12 +613,9 @@ object LiquidIcons {
                 verticalLineTo(5.0f)
                 horizontalLineToRelative(-4.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val SkipPrevious: ImageVector by lazy {
-        ImageVector.Builder("SkipPrevious", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val SkipPrevious: ImageVector by materialIcon("SkipPrevious") {
                 moveTo(6.0f, 6.0f)
                 horizontalLineToRelative(2.0f)
                 verticalLineToRelative(12.0f)
@@ -707,12 +625,9 @@ object LiquidIcons {
                 lineToRelative(8.5f, 6.0f)
                 verticalLineTo(6.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val SkipNext: ImageVector by lazy {
-        ImageVector.Builder("SkipNext", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val SkipNext: ImageVector by materialIcon("SkipNext") {
                 moveTo(6.0f, 18.0f)
                 lineToRelative(8.5f, -6.0f)
                 lineTo(6.0f, 6.0f)
@@ -724,12 +639,9 @@ object LiquidIcons {
                 verticalLineTo(6.0f)
                 horizontalLineToRelative(-2.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val MusicNote: ImageVector by lazy {
-        ImageVector.Builder("MusicNote", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val MusicNote: ImageVector by materialIcon("MusicNote") {
                 moveTo(12.0f, 3.0f)
                 verticalLineToRelative(10.55f)
                 curveToRelative(-0.59f, -0.34f, -1.27f, -0.55f, -2.0f, -0.55f)
@@ -741,12 +653,9 @@ object LiquidIcons {
                 verticalLineTo(3.0f)
                 horizontalLineToRelative(-6.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val MenuBook: ImageVector by lazy {
-        ImageVector.Builder("MenuBook", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val MenuBook: ImageVector by materialIcon("MenuBook") {
                 moveTo(21.0f, 5.0f)
                 curveToRelative(-1.11f, -0.35f, -2.33f, -0.5f, -3.5f, -0.5f)
                 curveToRelative(-1.95f, 0.0f, -4.05f, 0.4f, -5.5f, 1.5f)
@@ -772,12 +681,9 @@ object LiquidIcons {
                 curveToRelative(1.2f, 0.0f, 2.4f, 0.15f, 3.5f, 0.5f)
                 verticalLineToRelative(11.5f)
                 close()
-            }.build()
-    }
+            }
 
-    val Assignment: ImageVector by lazy {
-        ImageVector.Builder("Assignment", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Assignment: ImageVector by materialIcon("Assignment") {
                 moveTo(19.0f, 3.0f)
                 horizontalLineToRelative(-4.18f)
                 curveTo(14.4f, 1.84f, 13.3f, 1.0f, 12.0f, 1.0f)
@@ -815,12 +721,9 @@ object LiquidIcons {
                 horizontalLineToRelative(10.0f)
                 verticalLineToRelative(2.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val CreditCard: ImageVector by lazy {
-        ImageVector.Builder("CreditCard", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val CreditCard: ImageVector by materialIcon("CreditCard") {
                 moveTo(20.0f, 4.0f)
                 horizontalLineTo(4.0f)
                 curveToRelative(-1.11f, 0.0f, -1.99f, 0.89f, -1.99f, 2.0f)
@@ -843,12 +746,9 @@ object LiquidIcons {
                 horizontalLineToRelative(16.0f)
                 verticalLineToRelative(2.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Badge: ImageVector by lazy {
-        ImageVector.Builder("Badge", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Badge: ImageVector by materialIcon("Badge") {
                 moveTo(20.0f, 7.0f)
                 horizontalLineToRelative(-5.0f)
                 verticalLineTo(4.0f)
@@ -883,12 +783,9 @@ object LiquidIcons {
                 reflectiveCurveToRelative(-3.0f, -1.34f, -3.0f, -3.0f)
                 reflectiveCurveToRelative(1.34f, -3.0f, 3.0f, -3.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Analytics: ImageVector by lazy {
-        ImageVector.Builder("Analytics", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Analytics: ImageVector by materialIcon("Analytics") {
                 moveTo(19.0f, 3.0f)
                 horizontalLineTo(5.0f)
                 curveToRelative(-1.1f, 0.0f, -2.0f, 0.9f, -2.0f, 2.0f)
@@ -917,12 +814,9 @@ object LiquidIcons {
                 horizontalLineToRelative(2.0f)
                 verticalLineToRelative(4.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val QrCode: ImageVector by lazy {
-        ImageVector.Builder("QrCode", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val QrCode: ImageVector by materialIcon("QrCode") {
                 moveTo(3.0f, 3.0f)
                 verticalLineToRelative(8.0f)
                 horizontalLineToRelative(8.0f)
@@ -979,12 +873,9 @@ object LiquidIcons {
                 verticalLineToRelative(2.0f)
                 horizontalLineToRelative(-2.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Feedback: ImageVector by lazy {
-        ImageVector.Builder("Feedback", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Feedback: ImageVector by materialIcon("Feedback") {
                 moveTo(20.0f, 2.0f)
                 horizontalLineTo(4.0f)
                 curveToRelative(-1.1f, 0.0f, -1.99f, 0.9f, -1.99f, 2.0f)
@@ -1007,12 +898,9 @@ object LiquidIcons {
                 horizontalLineToRelative(2.0f)
                 verticalLineToRelative(4.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Copy: ImageVector by lazy {
-        ImageVector.Builder("Copy", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Copy: ImageVector by materialIcon("Copy") {
                 moveTo(16.0f, 1.0f)
                 horizontalLineTo(4.0f)
                 curveToRelative(-1.1f, 0.0f, -2.0f, 0.9f, -2.0f, 2.0f)
@@ -1038,12 +926,9 @@ object LiquidIcons {
                 horizontalLineToRelative(11.0f)
                 verticalLineToRelative(14.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Palette: ImageVector by lazy {
-        ImageVector.Builder("Palette", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Palette: ImageVector by materialIcon("Palette") {
                 moveTo(12.0f, 3.0f)
                 curveToRelative(-4.97f, 0.0f, -9.0f, 4.03f, -9.0f, 9.0f)
                 curveToRelative(0.0f, 2.12f, 0.74f, 4.07f, 1.97f, 5.61f)
@@ -1081,12 +966,9 @@ object LiquidIcons {
                 reflectiveCurveToRelative(1.5f, 0.67f, 1.5f, 1.5f)
                 reflectiveCurveTo(18.33f, 12.0f, 17.5f, 12.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val SwitchAccount: ImageVector by lazy {
-        ImageVector.Builder("SwitchAccount", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val SwitchAccount: ImageVector by materialIcon("SwitchAccount") {
                 moveTo(4.0f, 6.0f)
                 lineTo(2.0f, 6.0f)
                 verticalLineToRelative(14.0f)
@@ -1119,12 +1001,9 @@ object LiquidIcons {
                 reflectiveCurveToRelative(6.0f, 0.83f, 6.0f, 2.38f)
                 lineTo(20.0f, 16.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Wifi: ImageVector by lazy {
-        ImageVector.Builder("Wifi", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Wifi: ImageVector by materialIcon("Wifi") {
                 moveTo(1.0f, 9.0f)
                 lineToRelative(2.0f, 2.0f)
                 curveToRelative(4.97f, -4.97f, 13.03f, -4.97f, 18.0f, 0.0f)
@@ -1142,12 +1021,9 @@ object LiquidIcons {
                 lineToRelative(2.0f, -2.0f)
                 curveTo(15.14f, 9.14f, 8.87f, 9.14f, 5.0f, 13.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val WifiOff: ImageVector by lazy {
-        ImageVector.Builder("WifiOff", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val WifiOff: ImageVector by materialIcon("WifiOff") {
                 moveTo(22.99f, 9.0f)
                 curveTo(19.15f, 5.16f, 13.8f, 3.76f, 8.84f, 4.78f)
                 lineToRelative(2.52f, 2.52f)
@@ -1179,12 +1055,9 @@ object LiquidIcons {
                 lineToRelative(3.0f, -3.0f)
                 curveToRelative(-1.65f, -1.66f, -4.34f, -1.66f, -6.0f, 0.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val CloudOff: ImageVector by lazy {
-        ImageVector.Builder("CloudOff", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val CloudOff: ImageVector by materialIcon("CloudOff") {
                 moveTo(19.35f, 10.04f)
                 curveTo(18.67f, 6.59f, 15.64f, 4.0f, 12.0f, 4.0f)
                 curveToRelative(-1.48f, 0.0f, -2.85f, 0.43f, -4.01f, 1.17f)
@@ -1216,12 +1089,9 @@ object LiquidIcons {
                 reflectiveCurveToRelative(1.79f, -4.0f, 4.0f, -4.0f)
                 horizontalLineToRelative(1.73f)
                 close()
-            }.build()
-    }
+            }
 
-    val CloudDone: ImageVector by lazy {
-        ImageVector.Builder("CloudDone", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val CloudDone: ImageVector by materialIcon("CloudDone") {
                 moveTo(19.35f, 10.04f)
                 curveTo(18.67f, 6.59f, 15.64f, 4.0f, 12.0f, 4.0f)
                 curveTo(9.11f, 4.0f, 6.6f, 5.64f, 5.35f, 8.04f)
@@ -1239,12 +1109,9 @@ object LiquidIcons {
                 lineToRelative(1.41f, 1.41f)
                 lineTo(10.0f, 17.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val OpenInNew: ImageVector by lazy {
-        ImageVector.Builder("OpenInNew", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val OpenInNew: ImageVector by materialIcon("OpenInNew") {
                 moveTo(19.0f, 19.0f)
                 horizontalLineTo(5.0f)
                 verticalLineTo(5.0f)
@@ -1271,12 +1138,9 @@ object LiquidIcons {
                 verticalLineTo(3.0f)
                 horizontalLineToRelative(-7.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Sync: ImageVector by lazy {
-        ImageVector.Builder("Sync", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Sync: ImageVector by materialIcon("Sync") {
                 moveTo(12.0f, 4.0f)
                 verticalLineTo(1.0f)
                 lineTo(8.0f, 5.0f)
@@ -1299,12 +1163,9 @@ object LiquidIcons {
                 lineToRelative(-4.0f, -4.0f)
                 verticalLineToRelative(3.0f)
                 close()
-            }.build()
-    }
+            }
 
-    val Sparkles: ImageVector by lazy {
-        ImageVector.Builder("Sparkles", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Sparkles: ImageVector by materialIcon("Sparkles") {
                 moveTo(9.5f, 3f)
                 lineTo(11.4f, 8.6f)
                 lineTo(17f, 10.5f)
@@ -1332,12 +1193,9 @@ object LiquidIcons {
                 lineTo(15f, 17.5f)
                 lineTo(17.6f, 16.6f)
                 close()
-            }.build()
-    }
+            }
 
-    val AutoMode: ImageVector by lazy {
-        ImageVector.Builder("AutoMode", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+    val AutoMode: ImageVector by materialIcon("AutoMode", PathFillType.EvenOdd) {
                 moveTo(12f, 2f)
                 curveTo(6.48f, 2f, 2f, 6.48f, 2f, 12f)
                 curveTo(2f, 17.52f, 6.48f, 22f, 12f, 22f)
@@ -1349,12 +1207,9 @@ object LiquidIcons {
                 curveTo(7.58f, 20f, 4f, 16.42f, 4f, 12f)
                 curveTo(4f, 7.58f, 7.58f, 4f, 12f, 4f)
                 close()
-            }.build()
-    }
+            }
 
-    val LightMode: ImageVector by lazy {
-        ImageVector.Builder("LightMode", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val LightMode: ImageVector by materialIcon("LightMode") {
                 moveTo(12f, 7f)
                 curveTo(9.24f, 7f, 7f, 9.24f, 7f, 12f)
                 curveTo(7f, 14.76f, 9.24f, 17f, 12f, 17f)
@@ -1369,12 +1224,9 @@ object LiquidIcons {
                 moveTo(15.54f, 16.95f); lineTo(16.95f, 15.54f); lineTo(19.07f, 17.66f); lineTo(17.66f, 19.07f); close()
                 moveTo(17.66f, 4.93f); lineTo(19.07f, 6.34f); lineTo(16.95f, 8.46f); lineTo(15.54f, 7.05f); close()
                 moveTo(7.05f, 15.54f); lineTo(8.46f, 16.95f); lineTo(6.34f, 19.07f); lineTo(4.93f, 17.66f); close()
-            }.build()
-    }
+            }
 
-    val DarkMode: ImageVector by lazy {
-        ImageVector.Builder("DarkMode", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val DarkMode: ImageVector by materialIcon("DarkMode") {
                 moveTo(12.3f, 3f)
                 curveTo(10.64f, 4.58f, 9.75f, 6.91f, 10.12f, 9.39f)
                 curveTo(10.67f, 13.06f, 13.68f, 15.86f, 17.39f, 16.15f)
@@ -1383,12 +1235,9 @@ object LiquidIcons {
                 curveTo(7.69f, 20.98f, 3.63f, 16.75f, 3.85f, 11.67f)
                 curveTo(4.06f, 6.89f, 7.77f, 3.16f, 12.3f, 3f)
                 close()
-            }.build()
-    }
+            }
 
-    val Wallpaper: ImageVector by lazy {
-        ImageVector.Builder("Wallpaper", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+    val Wallpaper: ImageVector by materialIcon("Wallpaper", PathFillType.EvenOdd) {
                 moveTo(5f, 3f); lineTo(19f, 3f)
                 curveTo(20.1f, 3f, 21f, 3.9f, 21f, 5f)
                 lineTo(21f, 19f)
@@ -1405,24 +1254,18 @@ object LiquidIcons {
                 curveTo(9.33f, 10f, 10f, 9.33f, 10f, 8.5f)
                 curveTo(10f, 7.67f, 9.33f, 7f, 8.5f, 7f)
                 close()
-            }.build()
-    }
+            }
 
-    val SlowMotion: ImageVector by lazy {
-        ImageVector.Builder("SlowMotion", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val SlowMotion: ImageVector by materialIcon("SlowMotion") {
                 moveTo(4f, 7f); lineTo(14f, 7f); lineTo(14f, 9f); lineTo(4f, 9f); close()
                 moveTo(16f, 6f); lineTo(18f, 6f); lineTo(18f, 10f); lineTo(16f, 10f); close()
                 moveTo(19f, 7f); lineTo(21f, 7f); lineTo(21f, 9f); lineTo(19f, 9f); close()
                 moveTo(4f, 15f); lineTo(8f, 15f); lineTo(8f, 17f); lineTo(4f, 17f); close()
                 moveTo(9f, 14f); lineTo(11f, 14f); lineTo(11f, 18f); lineTo(9f, 18f); close()
                 moveTo(12f, 15f); lineTo(21f, 15f); lineTo(21f, 17f); lineTo(12f, 17f); close()
-            }.build()
-    }
+            }
 
-    val PageTransition: ImageVector by lazy {
-        ImageVector.Builder("PageTransition", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val PageTransition: ImageVector by materialIcon("PageTransition") {
                 moveTo(4f, 6f); lineTo(12f, 6f)
                 curveTo(13.1f, 6f, 14f, 6.9f, 14f, 8f)
                 lineTo(14f, 18f)
@@ -1438,12 +1281,9 @@ object LiquidIcons {
                 curveTo(22f, 17.1f, 21.1f, 18f, 20f, 18f)
                 lineTo(16f, 18f)
                 close()
-            }.build()
-    }
+            }
 
-    val NavigationBar: ImageVector by lazy {
-        ImageVector.Builder("NavigationBar", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+    val NavigationBar: ImageVector by materialIcon("NavigationBar", PathFillType.EvenOdd) {
                 moveTo(4f, 3f); lineTo(20f, 3f)
                 curveTo(21.1f, 3f, 22f, 3.9f, 22f, 5f)
                 lineTo(22f, 19f)
@@ -1456,21 +1296,15 @@ object LiquidIcons {
                 moveTo(4f, 5f); lineTo(4f, 15f); lineTo(20f, 15f); lineTo(20f, 5f); close()
                 moveTo(6f, 17.2f); lineTo(10f, 17.2f); lineTo(10f, 18.8f); lineTo(6f, 18.8f); close()
                 moveTo(14f, 17.2f); lineTo(18f, 17.2f); lineTo(18f, 18.8f); lineTo(14f, 18.8f); close()
-            }.build()
-    }
+            }
 
-    val ElementEntrance: ImageVector by lazy {
-        ImageVector.Builder("ElementEntrance", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val ElementEntrance: ImageVector by materialIcon("ElementEntrance") {
                 moveTo(4f, 5f); lineTo(20f, 5f); lineTo(20f, 8f); lineTo(4f, 8f); close()
                 moveTo(4f, 10.5f); lineTo(17f, 10.5f); lineTo(17f, 13.5f); lineTo(4f, 13.5f); close()
                 moveTo(4f, 16f); lineTo(14f, 16f); lineTo(14f, 19f); lineTo(4f, 19f); close()
-            }.build()
-    }
+            }
 
-    val Smartphone: ImageVector by lazy {
-        ImageVector.Builder("Smartphone", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+    val Smartphone: ImageVector by materialIcon("Smartphone", PathFillType.EvenOdd) {
                 moveTo(7f, 1.5f)
                 lineTo(17f, 1.5f)
                 curveTo(18.1f, 1.5f, 19f, 2.4f, 19f, 3.5f)
@@ -1486,12 +1320,9 @@ object LiquidIcons {
                 lineTo(17f, 18.5f)
                 lineTo(17f, 5f)
                 close()
-            }.build()
-    }
+            }
 
-    val Computer: ImageVector by lazy {
-        ImageVector.Builder("Computer", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+    val Computer: ImageVector by materialIcon("Computer", PathFillType.EvenOdd) {
                 moveTo(20f, 18f)
                 curveTo(21.1f, 18f, 22f, 17.1f, 22f, 16f)
                 lineTo(22f, 6f)
@@ -1510,12 +1341,9 @@ object LiquidIcons {
                 lineTo(20f, 16f)
                 lineTo(4f, 16f)
                 close()
-            }.build()
-    }
+            }
 
-    val Tablet: ImageVector by lazy {
-        ImageVector.Builder("Tablet", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+    val Tablet: ImageVector by materialIcon("Tablet", PathFillType.EvenOdd) {
                 moveTo(18.5f, 2f)
                 lineTo(5.5f, 2f)
                 curveTo(4.12f, 2f, 3f, 3.12f, 3f, 4.5f)
@@ -1531,12 +1359,9 @@ object LiquidIcons {
                 lineTo(5.5f, 5.5f)
                 lineTo(18.5f, 5.5f)
                 close()
-            }.build()
-    }
+            }
 
-    val FlashOn: ImageVector by lazy {
-        ImageVector.Builder("FlashOn", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val FlashOn: ImageVector by materialIcon("FlashOn") {
                 moveTo(7f, 2f)
                 verticalLineToRelative(11f)
                 horizontalLineToRelative(3f)
@@ -1545,12 +1370,9 @@ object LiquidIcons {
                 horizontalLineToRelative(-4f)
                 lineToRelative(4f, -8f)
                 close()
-            }.build()
-    }
+            }
 
-    val FlashOff: ImageVector by lazy {
-        ImageVector.Builder("FlashOff", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val FlashOff: ImageVector by materialIcon("FlashOff") {
                 moveTo(3.27f, 3f)
                 lineTo(2f, 4.27f)
                 lineToRelative(5f, 5f)
@@ -1570,12 +1392,9 @@ object LiquidIcons {
                 lineToRelative(8.46f, 8.46f)
                 lineTo(17f, 10f)
                 close()
-            }.build()
-    }
+            }
 
-    val Camera: ImageVector by lazy {
-        ImageVector.Builder("Camera", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val Camera: ImageVector by materialIcon("Camera") {
                 moveTo(12f, 9f)
                 curveToRelative(-1.66f, 0f, -3f, 1.34f, -3f, 3f)
                 reflectiveCurveToRelative(1.34f, 3f, 3f, 3f)
@@ -1602,12 +1421,9 @@ object LiquidIcons {
                 reflectiveCurveToRelative(5f, 2.24f, 5f, 5f)
                 reflectiveCurveToRelative(-2.24f, 5f, -5f, 5f)
                 close()
-            }.build()
-    }
+            }
 
-    val Globe: ImageVector by lazy {
-        ImageVector.Builder("Globe", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+    val Globe: ImageVector by materialIcon("Globe", PathFillType.EvenOdd) {
                 moveTo(12f, 2f)
                 curveTo(6.48f, 2f, 2f, 6.48f, 2f, 12f)
                 curveTo(2f, 17.52f, 6.48f, 22f, 12f, 22f)
@@ -1656,12 +1472,9 @@ object LiquidIcons {
                 lineTo(17.5f, 16f)
                 curveTo(16.45f, 18.05f, 14.84f, 19.51f, 13f, 19.92f)
                 close()
-            }.build()
-    }
+            }
 
-    val SpeechBubble: ImageVector by lazy {
-        ImageVector.Builder("SpeechBubble", 24.dp, 24.dp, 24f, 24f)
-            .path(fill = SolidColor(Color.Black)) {
+    val SpeechBubble: ImageVector by materialIcon("SpeechBubble") {
                 moveTo(20f, 2f)
                 lineTo(4f, 2f)
                 curveTo(2.9f, 2f, 2f, 2.9f, 2f, 4f)
@@ -1672,7 +1485,6 @@ object LiquidIcons {
                 lineTo(22f, 4f)
                 curveTo(22f, 2.9f, 21.1f, 2f, 20f, 2f)
                 close()
-            }.build()
-    }
+            }
 }
 
