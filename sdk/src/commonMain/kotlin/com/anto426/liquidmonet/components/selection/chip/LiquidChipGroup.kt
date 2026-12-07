@@ -1,9 +1,6 @@
 package com.anto426.liquidmonet.components.selection.chip
 
-import androidx.compose.animation.Animatable as ColorAnimatable
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -36,6 +33,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import com.anto426.liquidmonet.components.internal.InteractiveHighlight
 import com.anto426.liquidmonet.components.internal.motion.computeLiquidControlTransform
+import com.anto426.liquidmonet.components.selection.chip.motion.LiquidChipMotion
 import com.anto426.liquidmonet.glass.LiquidGlassContainerMode
 import com.anto426.liquidmonet.glass.LocalLiquidGlassContainerMode
 import com.anto426.liquidmonet.glass.runtime.LiquidGlassQualityTier
@@ -82,22 +80,22 @@ fun LiquidChipGroup(
     val targetRect = host.selectedBounds
     val activeTint = host.selectedTint.takeIf { it.isSpecified } ?: defaultTint
 
-    val left = remember { Animatable(0f) }
-    val right = remember { Animatable(0f) }
-    val centerY = remember { Animatable(0f) }
-    val heightAnim = remember { Animatable(0f) }
-    val dropletAlpha = remember { Animatable(0f) }
-    val rippleProgress = remember { Animatable(1f) }
-    val dropletColor = remember { ColorAnimatable(activeTint) }
+    val left = LiquidChipMotion.rememberFloatAnimatable(0f)
+    val right = LiquidChipMotion.rememberFloatAnimatable(0f)
+    val centerY = LiquidChipMotion.rememberFloatAnimatable(0f)
+    val heightAnim = LiquidChipMotion.rememberFloatAnimatable(0f)
+    val dropletAlpha = LiquidChipMotion.rememberFloatAnimatable(0f)
+    val rippleProgress = LiquidChipMotion.rememberFloatAnimatable(1f)
+    val dropletColor = LiquidChipMotion.rememberColorAnimatable(activeTint)
     val dropletPath = remember { Path() }
     val haloPath = remember { Path() }
     var hasSnappedInitial by remember { mutableStateOf(false) }
 
-    LaunchedEffect(targetRect, reduceMotion) {
+    LaunchedEffect(targetRect, performance) {
         if (targetRect == null || targetRect.isEmpty) {
             dropletAlpha.animateTo(
                 targetValue = 0f,
-                animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.9f, stiffness = 420f),
+                animationSpec = LiquidChipMotion.dropletHideSpec(performance),
             )
             return@LaunchedEffect
         }
@@ -117,23 +115,11 @@ fun LiquidChipGroup(
         val movingRight = targetRect.center.x >= currentCenterX
         val crossRow = abs(targetRect.center.y - centerY.value) > targetRect.height * 0.5f
 
-        val leadSpec =
-            spring<Float>(
-                dampingRatio = LiquidChipWaterPhysics.LeadingDampingRatio,
-                stiffness = LiquidChipWaterPhysics.LeadingStiffness,
-            )
-        val trailSpec =
-            spring<Float>(
-                dampingRatio = LiquidChipWaterPhysics.TrailingDampingRatio,
-                stiffness = LiquidChipWaterPhysics.TrailingStiffness,
-            )
-        val crossRowSpec =
-            spring<Float>(
-                dampingRatio = LiquidChipWaterPhysics.CrossRowDampingRatio,
-                stiffness = LiquidChipWaterPhysics.CrossRowStiffness,
-            )
+        val leadSpec = LiquidChipMotion.dropletLeadingSpec(performance)
+        val trailSpec = LiquidChipMotion.dropletTrailingSpec(performance)
+        val crossRowSpec = LiquidChipMotion.dropletCrossRowSpec(performance)
 
-        launch { dropletAlpha.animateTo(1f, spring(dampingRatio = 0.88f, stiffness = 480f)) }
+        launch { dropletAlpha.animateTo(1f, LiquidChipMotion.dropletAlphaShowSpec(performance)) }
         if (crossRow) {
             // Keep droplet compact and cohesive while arcing across rows in a FlowRow.
             launch { left.animateTo(targetRect.left, crossRowSpec) }
@@ -153,18 +139,18 @@ fun LiquidChipGroup(
             rippleProgress.snapTo(0f)
             rippleProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = spring(dampingRatio = 0.92f, stiffness = 170f),
+                animationSpec = LiquidChipMotion.dropletRippleSpec(performance),
             )
         }
     }
 
-    LaunchedEffect(activeTint, reduceMotion) {
+    LaunchedEffect(activeTint, performance) {
         if (reduceMotion) {
             dropletColor.snapTo(activeTint)
         } else {
             dropletColor.animateTo(
                 targetValue = activeTint,
-                animationSpec = spring(dampingRatio = 0.86f, stiffness = 260f),
+                animationSpec = LiquidChipMotion.dropletColorSpec(performance),
             )
         }
     }

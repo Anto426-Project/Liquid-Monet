@@ -1,12 +1,6 @@
 ﻿package com.anto426.liquidmonet.components.buttons.floatingactionbutton
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -200,27 +194,13 @@ fun LiquidFloatingActionButton(
     val iconRotation by
         animateLiquidFloatAsState(
             targetValue = if (expanded) 45f else 0f,
-            animationSpec =
-                remember(performance) {
-                    LiquidMotion.spring(
-                        performance,
-                        LiquidMotion.SnappyDampingRatio,
-                        LiquidMotion.SnappyStiffness,
-                    )
-                },
+            animationSpec = remember(performance) { LiquidFloatingActionButtonMotion.snappyFloatSpring(performance) },
             label = "fabMenuRotation",
         )
     val triggerCornerRadius by
         animateLiquidDpAsState(
             targetValue = if (expanded) fabSize.containerSize / 2f else fabSize.cornerRadius,
-            animationSpec =
-                remember(performance) {
-                    LiquidMotion.spring(
-                        performance,
-                        LiquidMotion.SnappyDampingRatio,
-                        LiquidMotion.SnappyStiffness,
-                    )
-                },
+            animationSpec = remember(performance) { LiquidFloatingActionButtonMotion.snappyDpSpring(performance) },
             label = "fabMenuTriggerRadius",
         )
     val pillRimBrush =
@@ -271,28 +251,13 @@ fun LiquidFloatingActionButton(
                     AnimatedVisibility(
                         visible = expanded,
                         enter =
-                            fadeIn(LiquidMotion.tween(performance, 150, delayMillis = delayMs)) +
-                                slideInVertically(
-                                    animationSpec =
-                                        LiquidMotion.spring(
-                                            performance,
-                                            LiquidMotion.FluidDampingRatio,
-                                            LiquidMotion.FluidStiffness,
-                                        ),
-                                    initialOffsetY = { it / 2 },
-                                ) +
-                                scaleIn(
-                                    initialScale = 0.88f,
-                                    transformOrigin = TransformOrigin(1f, 0.5f),
-                                    animationSpec = LiquidMotion.spring(performance),
-                                ),
+                            remember(performance, delayMs) {
+                                LiquidFloatingActionButtonMotion.speedDialItemEnter(performance, delayMs)
+                            },
                         exit =
-                            fadeOut(LiquidMotion.tween(performance, 110)) +
-                                slideOutVertically(targetOffsetY = { it / 2 }) +
-                                scaleOut(
-                                    targetScale = 0.90f,
-                                    transformOrigin = TransformOrigin(1f, 0.5f),
-                                ),
+                            remember(performance) {
+                                LiquidFloatingActionButtonMotion.speedDialItemExit(performance)
+                            },
                     ) {
                         val pillColor =
                             if (item.containerColor.isSpecified) item.containerColor

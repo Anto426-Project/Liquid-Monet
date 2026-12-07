@@ -1,7 +1,6 @@
 package com.anto426.liquidmonet.components.navigation.floatingtoolbar
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -187,10 +186,10 @@ fun LiquidFloatingToolbar(
 
                 val itemBounds = remember { mutableStateMapOf<Int, Rect>() }
                 val activeRect = if (useGlidingDroplet) itemBounds[singleSelectedIndex] else null
-                val dropletX = remember { Animatable(0f) }
-                val dropletY = remember { Animatable(0f) }
-                val dropletW = remember { Animatable(0f) }
-                val dropletH = remember { Animatable(0f) }
+                val dropletX = LiquidFloatingToolbarMotion.rememberFloatAnimatable(0f)
+                val dropletY = LiquidFloatingToolbarMotion.rememberFloatAnimatable(0f)
+                val dropletW = LiquidFloatingToolbarMotion.rememberFloatAnimatable(0f)
+                val dropletH = LiquidFloatingToolbarMotion.rememberFloatAnimatable(0f)
                 val dropletInitialized = remember { mutableListOf(false) }
 
                 LaunchedEffect(activeRect, performance) {

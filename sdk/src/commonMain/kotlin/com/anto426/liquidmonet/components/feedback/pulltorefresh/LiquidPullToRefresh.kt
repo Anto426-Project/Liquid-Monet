@@ -1,5 +1,7 @@
 package com.anto426.liquidmonet.components.feedback.pulltorefresh
 
+import com.anto426.liquidmonet.components.feedback.pulltorefresh.motion.LiquidPullToRefreshMotion
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -127,7 +129,7 @@ fun LiquidPullToRefreshBox(
         animateLiquidFloat(
             initialValue = state.indicatorOffsetPx,
             targetValue = targetOffset,
-            animationSpec = LiquidMotion.spring(performance, LiquidMotion.FluidDampingRatio, LiquidMotion.FluidStiffness),
+            animationSpec = LiquidPullToRefreshMotion.settleSpring(performance),
         ) { value, _ ->
             state.indicatorOffsetPx = value
         }
@@ -189,7 +191,7 @@ fun LiquidPullToRefreshBox(
                             animateLiquidFloat(
                                 initialValue = state.indicatorOffsetPx,
                                 targetValue = 0f,
-                                animationSpec = LiquidMotion.spring(performance),
+                                animationSpec = LiquidPullToRefreshMotion.releaseSpring(performance),
                             ) { value, _ ->
                                 state.indicatorOffsetPx = value
                             }

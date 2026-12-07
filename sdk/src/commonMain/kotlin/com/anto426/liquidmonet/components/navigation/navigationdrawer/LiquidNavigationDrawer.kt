@@ -1,5 +1,7 @@
 package com.anto426.liquidmonet.components.navigation.navigationdrawer
 
+import com.anto426.liquidmonet.components.navigation.navigationdrawer.motion.LiquidNavigationDrawerMotion
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -216,12 +218,7 @@ fun LiquidNavigationDrawer(
             val animatedFraction by
                 animateLiquidFloatAsState(
                     targetValue = targetFraction,
-                    animationSpec =
-                        LiquidMotion.spring(
-                            performance = performance,
-                            dampingRatio = LiquidMotion.SpatialDampingRatio,
-                            stiffness = LiquidMotion.SpatialStiffness,
-                        ),
+                    animationSpec = LiquidNavigationDrawerMotion.openSpring(performance),
                     label = "modalDrawerFraction",
                 )
 
@@ -285,7 +282,7 @@ fun LiquidNavigationDrawer(
                                                 animateLiquidFloat(
                                                     initialValue = dragDeltaPx,
                                                     targetValue = 0f,
-                                                    animationSpec = LiquidMotion.spring(performance),
+                                                    animationSpec = LiquidNavigationDrawerMotion.dragReturnSpring(performance),
                                                 ) { value, _ ->
                                                     dragDeltaPx = value
                                                 }
@@ -363,13 +360,13 @@ fun LiquidDrawerItemRow(
     val tint by
         animateLiquidColorAsState(
             targetValue = if (selected) colorScheme.primary else colorScheme.onSurfaceVariant,
-            animationSpec = LiquidMotion.tween(performance, LiquidMotion.FastDurationMillis),
+            animationSpec = LiquidNavigationDrawerMotion.itemColorSpec(performance),
             label = "drawerRowTint",
         )
     val containerColor by
         animateLiquidColorAsState(
             targetValue = if (selected) colorScheme.primary.copy(alpha = 0.16f) else Color.Transparent,
-            animationSpec = LiquidMotion.tween(performance, LiquidMotion.FastDurationMillis),
+            animationSpec = LiquidNavigationDrawerMotion.itemColorSpec(performance),
             label = "drawerRowContainer",
         )
 

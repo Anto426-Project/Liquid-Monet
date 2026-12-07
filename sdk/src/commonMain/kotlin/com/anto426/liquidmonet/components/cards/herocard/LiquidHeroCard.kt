@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.anto426.liquidmonet.components.cards.card.LiquidCard
 import com.anto426.liquidmonet.components.cards.card.LiquidCardDefaults
 import com.anto426.liquidmonet.components.cards.card.LiquidCardSize
+import com.anto426.liquidmonet.components.cards.herocard.motion.LiquidHeroCardMotion
 import com.anto426.liquidmonet.glass.LiquidGlass
 import com.anto426.liquidmonet.glass.LiquidGlassBackdropPolicy
 import com.anto426.liquidmonet.glass.runtime.LocalLiquidGlassPerformance
@@ -236,13 +237,11 @@ fun LiquidHeroFluidBackground(
 
     val morphSpecFloat =
         remember(performance, revealActive) {
-            if (revealActive) androidx.compose.animation.core.snap<Float>()
-            else LiquidMotion.tween(performance, 380, LiquidMotion.Emphasized)
+            LiquidHeroCardMotion.morphSpecFloat(performance, revealActive)
         }
     val morphSpecColor =
         remember(performance, revealActive) {
-            if (revealActive) androidx.compose.animation.core.snap<Color>()
-            else LiquidMotion.tween(performance, 380, LiquidMotion.Emphasized)
+            LiquidHeroCardMotion.morphSpecColor(performance, revealActive)
         }
     val lightFactorState =
         animateLiquidFloatAsState(

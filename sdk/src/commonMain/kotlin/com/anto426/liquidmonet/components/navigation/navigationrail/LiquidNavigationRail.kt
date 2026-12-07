@@ -1,5 +1,7 @@
 package com.anto426.liquidmonet.components.navigation.navigationrail
 
+import com.anto426.liquidmonet.components.navigation.navigationrail.motion.LiquidNavigationRailMotion
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -97,7 +99,7 @@ fun LiquidNavigationRail(
     val railWidth by
         animateLiquidDpAsState(
             targetValue = if (expanded) expandedWidth else compactWidth,
-            animationSpec = LiquidMotion.spring(performance, LiquidMotion.SpatialDampingRatio, LiquidMotion.SpatialStiffness),
+            animationSpec = LiquidNavigationRailMotion.widthSpring(performance),
             label = "railWidth",
         )
     val itemHeight = if (expanded) 48.dp else 56.dp
@@ -112,7 +114,7 @@ fun LiquidNavigationRail(
                         itemSpacingDp = itemSpacing.value,
                     )
                     .dp,
-            animationSpec = LiquidMotion.spring(performance, LiquidMotion.FluidDampingRatio, LiquidMotion.FluidStiffness),
+            animationSpec = LiquidNavigationRailMotion.indicatorSpring(performance),
             label = "railIndicatorTop",
         )
     val railShape = remember { RoundedRectangle(28.dp) }
@@ -170,7 +172,7 @@ fun LiquidNavigationRail(
                                 targetValue =
                                     if (isSelected) colorScheme.primary
                                     else glassColors.content.copy(alpha = 0.72f),
-                                animationSpec = LiquidMotion.tween(performance, LiquidMotion.FastDurationMillis),
+                                animationSpec = LiquidNavigationRailMotion.itemTintSpec(performance),
                                 label = "railItemTint_$index",
                             )
                         val interactionSource = remember { MutableInteractionSource() }

@@ -1,5 +1,7 @@
 package com.anto426.liquidmonet.components.navigation.bottomappbar
 
+import com.anto426.liquidmonet.components.navigation.bottomappbar.motion.LiquidBottomAppBarMotion
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -53,18 +55,13 @@ fun LiquidBottomAppBar(
     val offsetY by
         animateLiquidDpAsState(
             targetValue = if (visible) 0.dp else 112.dp,
-            animationSpec =
-                LiquidMotion.spring(
-                    performance = performance,
-                    dampingRatio = LiquidMotion.SpatialDampingRatio,
-                    stiffness = LiquidMotion.SpatialStiffness,
-                ),
+            animationSpec = LiquidBottomAppBarMotion.offsetSpring(performance),
             label = "bottomAppBarOffsetY",
         )
     val visibilityAlpha by
         animateLiquidFloatAsState(
             targetValue = if (visible) 1f else 0f,
-            animationSpec = LiquidMotion.tween(performance, LiquidMotion.FastDurationMillis),
+            animationSpec = LiquidBottomAppBarMotion.alphaSpec(performance),
             label = "bottomAppBarAlpha",
         )
 

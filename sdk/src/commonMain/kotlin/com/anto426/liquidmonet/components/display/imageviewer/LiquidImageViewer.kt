@@ -1,8 +1,8 @@
 package com.anto426.liquidmonet.components.display.imageviewer
 
+import com.anto426.liquidmonet.components.display.imageviewer.motion.LiquidImageViewerMotion
+
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -50,7 +50,6 @@ import com.anto426.liquidmonet.glass.overlay.LocalLiquidGlassModalOverlayState
 import com.anto426.liquidmonet.glass.resolveLiquidGlassBackdrop
 import com.anto426.liquidmonet.glass.runtime.LocalLiquidGlassPerformance
 import com.anto426.liquidmonet.icons.LiquidIcons
-import com.anto426.liquidmonet.motion.LiquidMotion
 import com.anto426.liquidmonet.motion.animateLiquidFloatAsState
 import com.anto426.liquidmonet.motion.rememberLiquidPredictiveBackState
 import com.kyant.backdrop.Backdrop
@@ -154,7 +153,7 @@ private fun LiquidImageViewerLayer(
     val animatedScale by
         animateLiquidFloatAsState(
             targetValue = targetScale,
-            animationSpec = LiquidMotion.spring(performance, LiquidMotion.SnappyDampingRatio, LiquidMotion.SnappyStiffness),
+            animationSpec = LiquidImageViewerMotion.scaleSpring(performance),
             label = "imageViewerScale",
         )
 
@@ -230,8 +229,8 @@ private fun LiquidImageViewerLayer(
             // Top high-contrast dark-glass chrome bar
             AnimatedVisibility(
                 visible = chromeVisible,
-                enter = fadeIn(LiquidMotion.tween(performance, LiquidMotion.FastDurationMillis)),
-                exit = fadeOut(LiquidMotion.tween(performance, 140)),
+                enter = LiquidImageViewerMotion.chromeEnter(performance),
+                exit = LiquidImageViewerMotion.chromeExit(performance),
                 modifier = Modifier.align(Alignment.TopCenter),
             ) {
                 Row(
@@ -327,8 +326,8 @@ private fun LiquidImageViewerLayer(
             if (bottomActions != null) {
                 AnimatedVisibility(
                     visible = chromeVisible,
-                    enter = fadeIn(LiquidMotion.tween(performance, LiquidMotion.FastDurationMillis)),
-                    exit = fadeOut(LiquidMotion.tween(performance, 140)),
+                    enter = LiquidImageViewerMotion.chromeEnter(performance),
+                    exit = LiquidImageViewerMotion.chromeExit(performance),
                     modifier = Modifier.align(Alignment.BottomCenter),
                 ) {
                     Row(

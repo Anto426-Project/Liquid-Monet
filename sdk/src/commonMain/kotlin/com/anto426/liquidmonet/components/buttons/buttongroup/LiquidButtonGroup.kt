@@ -1,6 +1,5 @@
 package com.anto426.liquidmonet.components.buttons.buttongroup
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.anto426.liquidmonet.components.buttons.buttongroup.motion.LiquidButtonGroupMotion
 import com.anto426.liquidmonet.components.interaction.liquidClickable
 import com.anto426.liquidmonet.components.internal.LiquidHapticCue
 import com.anto426.liquidmonet.components.internal.liquidControlInteractive
@@ -233,40 +233,35 @@ fun LiquidButtonGroup(
     if (isDocked) {
         val density = LocalDensity.current
         val itemBounds = remember { mutableStateMapOf<Int, Rect>() }
-        val indicatorLeft = remember { Animatable(0f) }
-        val indicatorWidth = remember { Animatable(0f) }
-        val indicatorAlpha = remember { Animatable(0f) }
-        val indicatorStretch = remember { Animatable(0f) }
+        val indicatorLeft = LiquidButtonGroupMotion.rememberFloatAnimatable(0f)
+        val indicatorWidth = LiquidButtonGroupMotion.rememberFloatAnimatable(0f)
+        val indicatorAlpha = LiquidButtonGroupMotion.rememberFloatAnimatable(0f)
+        val indicatorStretch = LiquidButtonGroupMotion.rememberFloatAnimatable(0f)
 
         val activeBounds = selectedSingleIndex?.let { itemBounds[it] }
         LaunchedEffect(selectedSingleIndex, activeBounds, performance) {
             if (!usesGlidingDroplet || selectedSingleIndex == null || activeBounds == null) {
                 indicatorAlpha.animateTo(
                     0f,
-                    LiquidMotion.tween(performance, LiquidMotion.FastDurationMillis),
+                    LiquidButtonGroupMotion.fastFloatTween(performance),
                 )
                 return@LaunchedEffect
             }
-            val springSpec =
-                LiquidMotion.spring<Float>(
-                    performance = performance,
-                    dampingRatio = 0.78f,
-                    stiffness = 420f,
-                )
+            val springSpec = LiquidButtonGroupMotion.indicatorSpring(performance)
             if (indicatorAlpha.value < 0.05f || indicatorWidth.value <= 1f) {
                 indicatorLeft.snapTo(activeBounds.left)
                 indicatorWidth.snapTo(activeBounds.width)
-                indicatorAlpha.animateTo(1f, LiquidMotion.tween(performance, 150))
+                indicatorAlpha.animateTo(1f, LiquidButtonGroupMotion.fastFloatTween(performance, 150))
             } else {
                 val delta = abs(activeBounds.left - indicatorLeft.value)
                 val stretchTarget = (delta / 360f).coerceIn(0f, 0.10f)
                 launch {
-                    indicatorStretch.animateTo(stretchTarget, LiquidMotion.tween(performance, 80))
+                    indicatorStretch.animateTo(stretchTarget, LiquidButtonGroupMotion.fastFloatTween(performance, 80))
                     indicatorStretch.animateTo(0f, springSpec)
                 }
                 launch { indicatorLeft.animateTo(activeBounds.left, springSpec) }
                 launch { indicatorWidth.animateTo(activeBounds.width, springSpec) }
-                launch { indicatorAlpha.animateTo(1f, LiquidMotion.tween(performance, 120)) }
+                launch { indicatorAlpha.animateTo(1f, LiquidButtonGroupMotion.fastFloatTween(performance, 120)) }
             }
         }
 
@@ -314,14 +309,7 @@ fun LiquidButtonGroup(
                     items.forEachIndexed { index, item ->
                         val isSelected = mode != LiquidButtonGroupMode.Action && index in selectedIndices
                         val showLocalPill = !usesGlidingDroplet && isSelected
-                        val colorSpec =
-                            remember(performance) {
-                                LiquidMotion.tween<Color>(
-                                    performance,
-                                    LiquidMotion.FastDurationMillis,
-                                    LiquidMotion.EmphasizedDecelerate,
-                                )
-                            }
+                        val colorSpec = remember(performance) { LiquidButtonGroupMotion.colorSpec(performance) }
                         val pillColor by
                             animateLiquidColorAsState(
                                 targetValue =
@@ -437,14 +425,7 @@ fun LiquidButtonGroup(
             val animatedWeight by
                 animateLiquidFloatAsState(
                     targetValue = targetWeight,
-                    animationSpec =
-                        remember(performance) {
-                            LiquidMotion.spring(
-                                performance = performance,
-                                dampingRatio = 0.86f,
-                                stiffness = 460f,
-                            )
-                        },
+                    animationSpec = remember(performance) { LiquidButtonGroupMotion.weightSpring(performance) },
                     label = "buttonGroupWeight_$index",
                 )
 
@@ -457,14 +438,7 @@ fun LiquidButtonGroup(
             val innerRadius by
                 animateLiquidDpAsState(
                     targetValue = targetInnerRadius,
-                    animationSpec =
-                        remember(performance) {
-                            LiquidMotion.spring(
-                                performance,
-                                LiquidMotion.SnappyDampingRatio,
-                                LiquidMotion.SnappyStiffness,
-                            )
-                        },
+                    animationSpec = remember(performance) { LiquidButtonGroupMotion.radiusSpring(performance) },
                     label = "buttonGroupRadius_$index",
                 )
 
@@ -476,14 +450,7 @@ fun LiquidButtonGroup(
                     bottomEnd = if (isLast) segmentOuterRadius else innerRadius,
                 )
 
-            val colorSpec =
-                remember(performance) {
-                    LiquidMotion.tween<Color>(
-                        performance,
-                        LiquidMotion.FastDurationMillis,
-                        LiquidMotion.EmphasizedDecelerate,
-                    )
-                }
+            val colorSpec = remember(performance) { LiquidButtonGroupMotion.colorSpec(performance) }
             val containerColor by
                 animateLiquidColorAsState(
                     targetValue =

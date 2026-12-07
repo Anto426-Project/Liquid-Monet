@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.anto426.liquidmonet.components.buttons.button.LiquidButtonSize
 import com.anto426.liquidmonet.components.buttons.button.LiquidButtonVariant
+import com.anto426.liquidmonet.components.buttons.splitbutton.motion.LiquidSplitButtonMotion
 import com.anto426.liquidmonet.components.internal.LiquidHapticCue
 import com.anto426.liquidmonet.components.internal.liquidControlInteractive
 import com.anto426.liquidmonet.components.internal.performLiquidHaptic
@@ -93,39 +94,19 @@ fun LiquidSplitButton(
             LiquidButtonSize.Large -> 56.dp
         }
     val outerRadius = height / 2f
-    val springSpec =
-        remember(performance) {
-            LiquidMotion.spring<Float>(
-                performance,
-                LiquidMotion.SnappyDampingRatio,
-                LiquidMotion.SnappyStiffness,
-            )
-        }
+    val springSpec = remember(performance) { LiquidSplitButtonMotion.chevronSpring(performance) }
+    val radiusSpec = remember(performance) { LiquidSplitButtonMotion.radiusSpring(performance) }
     val leadingInnerRadius by
         animateLiquidDpAsState(
             targetValue = if (menuExpanded) 10.dp else 6.dp,
-            animationSpec =
-                remember(performance) {
-                    LiquidMotion.spring(
-                        performance,
-                        LiquidMotion.SnappyDampingRatio,
-                        LiquidMotion.SnappyStiffness,
-                    )
-                },
+            animationSpec = radiusSpec,
             label = "splitButtonLeadingInnerRadius",
         )
     // Material 3 Expressive: trailing trigger blooms into a full circular glass orb while expanded.
     val trailingInnerRadius by
         animateLiquidDpAsState(
             targetValue = if (menuExpanded) outerRadius else 6.dp,
-            animationSpec =
-                remember(performance) {
-                    LiquidMotion.spring(
-                        performance,
-                        LiquidMotion.SnappyDampingRatio,
-                        LiquidMotion.SnappyStiffness,
-                    )
-                },
+            animationSpec = radiusSpec,
             label = "splitButtonTrailingInnerRadius",
         )
     val chevronRotation by
@@ -157,14 +138,7 @@ fun LiquidSplitButton(
             else -> baseTint
         }
 
-    val colorSpec =
-        remember(performance) {
-            LiquidMotion.tween<Color>(
-                performance,
-                LiquidMotion.FastDurationMillis,
-                LiquidMotion.EmphasizedDecelerate,
-            )
-        }
+    val colorSpec = remember(performance) { LiquidSplitButtonMotion.colorSpec(performance) }
     val primaryContainerColor by
         animateLiquidColorAsState(
             targetValue = targetPrimaryTint,

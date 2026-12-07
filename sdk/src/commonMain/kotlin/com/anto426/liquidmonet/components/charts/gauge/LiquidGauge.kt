@@ -1,5 +1,7 @@
 package com.anto426.liquidmonet.components.charts.gauge
 
+import com.anto426.liquidmonet.components.charts.gauge.motion.LiquidGaugeMotion
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,12 +74,7 @@ fun LiquidGauge(
     val animatedFraction by
         animateLiquidFloatAsState(
             targetValue = targetFraction,
-            animationSpec =
-                LiquidMotion.spring(
-                    performance = performance,
-                    dampingRatio = LiquidMotion.FluidDampingRatio,
-                    stiffness = LiquidMotion.FluidStiffness,
-                ),
+            animationSpec = LiquidGaugeMotion.valueSpring(performance),
             label = "liquidGaugeFraction",
         )
     val clampedSweep = sweepAngle.coerceIn(120f, 320f)

@@ -1,5 +1,7 @@
 package com.anto426.liquidmonet.components.inputs.autocomplete
 
+import com.anto426.liquidmonet.components.inputs.autocomplete.motion.LiquidAutocompleteFieldMotion
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -131,12 +133,8 @@ fun <T> LiquidAutocompleteField(
 
         AnimatedVisibility(
             visible = showPanel,
-            enter =
-                fadeIn(LiquidMotion.tween(performance, LiquidMotion.FastDurationMillis)) +
-                    expandVertically(LiquidMotion.spring(performance)),
-            exit =
-                fadeOut(LiquidMotion.tween(performance, 120)) +
-                    shrinkVertically(LiquidMotion.spring(performance)),
+            enter = LiquidAutocompleteFieldMotion.panelEnter(performance),
+            exit = LiquidAutocompleteFieldMotion.panelExit(performance),
         ) {
             Column(
                 modifier =

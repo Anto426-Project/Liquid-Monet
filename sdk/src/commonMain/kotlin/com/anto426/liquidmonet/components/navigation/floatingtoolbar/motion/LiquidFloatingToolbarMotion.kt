@@ -2,6 +2,8 @@ package com.anto426.liquidmonet.components.navigation.floatingtoolbar.motion
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -68,6 +70,10 @@ internal object LiquidFloatingToolbarMotion {
                 animationSpec = LiquidMotion.snappySpring(performance),
             )
     }
+
+    @Composable
+    fun rememberFloatAnimatable(initialValue: Float = 0f): Animatable<Float, AnimationVector1D> =
+        remember { Animatable(initialValue) }
 
     fun dropletSpring(performance: LiquidGlassPerformanceState): FiniteAnimationSpec<Float> =
         LiquidMotion.spring(

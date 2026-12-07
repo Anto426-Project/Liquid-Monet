@@ -1,5 +1,7 @@
 package com.anto426.liquidmonet.components.display.timeline
 
+import com.anto426.liquidmonet.components.display.timeline.motion.LiquidTimelineMotion
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -264,7 +266,7 @@ fun LiquidProgressStepper(
                                 isCurrent -> colorScheme.primary
                                 else -> colorScheme.surfaceContainerHigh
                             },
-                        animationSpec = LiquidMotion.tween(performance, LiquidMotion.FastDurationMillis),
+                        animationSpec = LiquidTimelineMotion.nodeColorSpec(performance),
                         label = "stepperNodeColor_$index",
                     )
 
@@ -305,7 +307,7 @@ fun LiquidProgressStepper(
                     val connectorProgress by
                         animateLiquidFloatAsState(
                             targetValue = if (index < safeStep) 1f else 0f,
-                            animationSpec = LiquidMotion.spring(performance),
+                            animationSpec = LiquidTimelineMotion.connectorSpring(performance),
                             label = "stepperConnector_$index",
                         )
                     Box(

@@ -1,7 +1,5 @@
 ﻿package com.anto426.liquidmonet.components.selection.chip
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,7 +81,7 @@ fun LiquidChip(
     val activeMonetColor = if (tint.isSpecified) tint else colorScheme.primary
 
     // Soft liquid cushion pulse when the chip absorbs selection (zero recomposition per frame).
-    val selectionCushion = remember { Animatable(1f) }
+    val selectionCushion = LiquidChipMotion.rememberFloatAnimatable(1f)
     var wasSelected by remember { mutableStateOf(selected) }
 
     if (fluidHost != null) {
@@ -146,20 +144,20 @@ fun LiquidChip(
             label = "chipContainerColor",
         )
 
-    LaunchedEffect(selected, performance.motionScale) {
+    LaunchedEffect(selected, performance) {
         if (selected && !wasSelected && performance.motionScale > 0f) {
             selectionCushion.animateTo(
                 targetValue = 1.04f,
-                animationSpec = spring(dampingRatio = 0.72f, stiffness = 520f),
+                animationSpec = LiquidChipMotion.cushionExpandSpec(performance),
             )
             selectionCushion.animateTo(
                 targetValue = 1f,
-                animationSpec = spring(dampingRatio = 0.62f, stiffness = 260f),
+                animationSpec = LiquidChipMotion.cushionSettleSpec(performance),
             )
         } else if (!selected && selectionCushion.value != 1f) {
             selectionCushion.animateTo(
                 targetValue = 1f,
-                animationSpec = spring(dampingRatio = 0.85f, stiffness = 360f),
+                animationSpec = LiquidChipMotion.cushionResetSpec(performance),
             )
         }
         wasSelected = selected

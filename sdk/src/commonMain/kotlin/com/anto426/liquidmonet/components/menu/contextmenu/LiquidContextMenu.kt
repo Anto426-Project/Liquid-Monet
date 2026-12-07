@@ -1,5 +1,7 @@
 package com.anto426.liquidmonet.components.menu.contextmenu
 
+import com.anto426.liquidmonet.components.menu.contextmenu.motion.LiquidContextMenuMotion
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -91,12 +93,7 @@ fun LiquidContextMenu(
     val targetScale by
         animateLiquidFloatAsState(
             targetValue = if (expanded) 1.025f else 1f,
-            animationSpec =
-                LiquidMotion.spring(
-                    performance,
-                    LiquidMotion.SnappyDampingRatio,
-                    LiquidMotion.SnappyStiffness,
-                ),
+            animationSpec = LiquidContextMenuMotion.targetLiftSpring(performance),
             label = "contextMenuTargetLift",
         )
 
