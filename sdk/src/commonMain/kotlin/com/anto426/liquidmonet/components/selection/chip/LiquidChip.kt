@@ -1,5 +1,7 @@
 ﻿package com.anto426.liquidmonet.components.selection.chip
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,13 +15,21 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -58,6 +68,7 @@ fun LiquidChip(
     shape: Shape = Capsule(),
     backdrop: Backdrop = emptyBackdrop(),
     tint: Color = Color.Unspecified,
+    compact: Boolean = false,
     closeContentDescription: String? = "Rimuovi",
 ) {
     val interactiveHighlight = rememberLiquidControlHighlight()
@@ -66,8 +77,32 @@ fun LiquidChip(
     val glassColors = LiquidGlassTheme.colors
 
     val effectiveBackdrop = resolveLiquidGlassBackdrop(backdrop)
+    val fluidHost = LocalLiquidChipFluidHost.current
+    val chipKey = remember { Any() }
 
     val activeMonetColor = if (tint.isSpecified) tint else colorScheme.primary
+
+    // Soft liquid cushion pulse when the chip absorbs selection (zero recomposition per frame).
+    val selectionCushion = remember { Animatable(1f) }
+    var wasSelected by remember { mutableStateOf(selected) }
+
+    if (fluidHost != null) {
+        SideEffect {
+            fluidHost.updateChipState(
+                key = chipKey,
+                selected = selected,
+                tint = activeMonetColor,
+                highlight = if (enabled) interactiveHighlight else null,
+                cushion = selectionCushion,
+            )
+        }
+        DisposableEffect(fluidHost, chipKey) {
+            onDispose { fluidHost.unregister(chipKey) }
+        }
+    }
+
+    val sharedDropletOwnsSelection = fluidHost != null && fluidHost.isSingleSelectionActive
+    val dropletDrawsBehind = sharedDropletOwnsSelection && fluidHost.usesBehindDroplet
 
     val targetContentColor =
         if (selected) {
@@ -88,14 +123,21 @@ fun LiquidChip(
     val isEssential =
         (performance.opticalQualityTier ?: performance.qualityTier) ==
             LiquidGlassQualityTier.MINIMAL
-    // Vibrant Radiant Monet Glow & Fill
+    // When hosted inside a Shared LiquidChipGroup, the water droplet draws behind the chip so we
+    // fade out the chip's static fill. Outside a Shared container, each chip owns an opaque scene
+    // backdrop so it keeps a softer Monet tint under its label while the water veil glides above.
     val targetContainerColor =
-        if (selected) {
-            activeMonetColor.copy(
-                alpha = if (isEssential) 0.30f else glassColors.selectedContainer.alpha
-            )
-        } else {
-            glassColors.neutralContainer
+        when {
+            dropletDrawsBehind && selected -> Color.Transparent
+            sharedDropletOwnsSelection && selected ->
+                activeMonetColor.copy(
+                    alpha = (if (isEssential) 0.24f else glassColors.selectedContainer.alpha * 0.65f)
+                )
+            selected ->
+                activeMonetColor.copy(
+                    alpha = if (isEssential) 0.30f else glassColors.selectedContainer.alpha
+                )
+            else -> glassColors.neutralContainer
         }
     val animatedContainerColor by
         LiquidChipMotion.animateColor(
@@ -104,10 +146,43 @@ fun LiquidChip(
             label = "chipContainerColor",
         )
 
+    LaunchedEffect(selected, performance.motionScale) {
+        if (selected && !wasSelected && performance.motionScale > 0f) {
+            selectionCushion.animateTo(
+                targetValue = 1.04f,
+                animationSpec = spring(dampingRatio = 0.72f, stiffness = 520f),
+            )
+            selectionCushion.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(dampingRatio = 0.62f, stiffness = 260f),
+            )
+        } else if (!selected && selectionCushion.value != 1f) {
+            selectionCushion.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(dampingRatio = 0.85f, stiffness = 360f),
+            )
+        }
+        wasSelected = selected
+    }
+
     Row(
         modifier =
             modifier
-                .heightIn(min = 48.dp)
+                .heightIn(min = if (compact) 36.dp else 48.dp)
+                .then(
+                    if (fluidHost != null) {
+                        Modifier.onGloballyPositioned { coords ->
+                            fluidHost.updateChipCoordinates(chipKey, coords)
+                        }
+                    } else {
+                        Modifier
+                    }
+                )
+                .graphicsLayer {
+                    val s = selectionCushion.value
+                    scaleX = s
+                    scaleY = s
+                }
                 .semantics { this.selected = selected }
                 .liquidControlInteractive(
                     enabled = enabled,
@@ -118,14 +193,14 @@ fun LiquidChip(
                     onClick = onClick,
                 )
                 .padding(
-                    top = 8.dp,
-                    bottom = 8.dp,
-                    start = if (leadingIcon != null) 12.dp else 14.dp,
+                    top = if (compact) 6.dp else 8.dp,
+                    bottom = if (compact) 6.dp else 8.dp,
+                    start = if (leadingIcon != null) (if (compact) 10.dp else 12.dp) else (if (compact) 12.dp else 14.dp),
                     end =
                         if (onCloseClick != null || trailingIcon != null || badge != null) 8.dp
-                        else 14.dp,
+                        else (if (compact) 12.dp else 14.dp),
                 ),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 6.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides animatedContentColor) {
@@ -135,7 +210,7 @@ fun LiquidChip(
                     imageVector = leadingIcon,
                     contentDescription = null,
                     tint = animatedContentColor.copy(alpha = if (selected) 1f else 0.90f),
-                    modifier = Modifier.size(16.dp),
+                    modifier = Modifier.size(if (compact) 14.dp else 16.dp),
                 )
             }
 
@@ -144,7 +219,7 @@ fun LiquidChip(
                 style =
                     TextStyle(
                         color = animatedContentColor,
-                        fontSize = 13.5.sp,
+                        fontSize = if (compact) 12.5.sp else 13.5.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     ),
             )

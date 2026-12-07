@@ -18,7 +18,13 @@ internal object LiquidChipMotion {
     ): State<Color> =
         animateLiquidColorAsState(
             targetValue,
-            remember(performance) { LiquidMotion.tween(performance, 220) },
+            remember(performance) {
+                LiquidMotion.spring(
+                    performance = performance,
+                    dampingRatio = 0.86f,
+                    stiffness = 280f,
+                )
+            },
             label,
         )
 }
