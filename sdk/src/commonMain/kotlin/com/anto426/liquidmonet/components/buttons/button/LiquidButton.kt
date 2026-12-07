@@ -25,10 +25,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anto426.liquidmonet.components.buttons.button.motion.LiquidButtonMotion
-import com.anto426.liquidmonet.components.feedback.progressbar.LiquidCircularProgressIndicator
+import com.anto426.liquidmonet.components.feedback.progressbar.LiquidProgressIndicator
+import com.anto426.liquidmonet.components.feedback.progressbar.LiquidProgressIndicatorStyle
 import com.anto426.liquidmonet.components.internal.LiquidControlDefaults
 import com.anto426.liquidmonet.components.internal.LiquidGlassButton
 import com.anto426.liquidmonet.components.internal.LiquidInputNormalization
+import com.anto426.liquidmonet.glass.LiquidGlassAppearance
 import com.anto426.liquidmonet.glass.emptyLiquidGlassBackdrop
 import com.anto426.liquidmonet.glass.resolveLiquidGlassBackdrop
 import com.anto426.liquidmonet.glass.runtime.LiquidGlassQualityTier
@@ -83,6 +85,7 @@ fun LiquidButton(
         } else {
             null
         },
+    appearance: LiquidGlassAppearance = LiquidGlassAppearance.Default,
     content: @Composable RowScope.() -> Unit = {
         if (text != null) {
             Text(
@@ -154,6 +157,7 @@ fun LiquidButton(
         contentPadding = contentPadding,
         border = border,
         tint = animatedTint,
+        appearance = appearance,
     ) {
         CompositionLocalProvider(LocalContentColor provides animatedContentColor) {
             ProvideTextStyle(value = textStyle) {
@@ -164,8 +168,9 @@ fun LiquidButton(
                 ) { loading ->
                     if (loading) {
                         val spinnerSize = if (size == LiquidButtonSize.Small) 16.dp else 20.dp
-                        LiquidCircularProgressIndicator(
+                        LiquidProgressIndicator(
                             modifier = Modifier.size(spinnerSize),
+                            style = LiquidProgressIndicatorStyle.Circular,
                             indicatorSize = spinnerSize,
                             strokeWidth = if (size == LiquidButtonSize.Small) 2.2.dp else 2.8.dp,
                             progressColor = animatedContentColor,

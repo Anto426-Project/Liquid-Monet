@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anto426.liquidmonet.components.internal.glassbutton.motion.LiquidGlassButtonMotion
+import com.anto426.liquidmonet.glass.LiquidGlassAppearance
 import com.anto426.liquidmonet.glass.runtime.LocalLiquidGlassPerformance
 import com.kyant.backdrop.Backdrop
 
@@ -40,6 +41,7 @@ internal fun LiquidGlassButton(
     border: BorderStroke? = null,
     tint: Color = Color.Unspecified,
     surfaceColor: Color = Color.Unspecified,
+    appearance: LiquidGlassAppearance = LiquidGlassAppearance.Default,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interactiveHighlight = rememberLiquidControlHighlight()
@@ -82,6 +84,7 @@ internal fun LiquidGlassButton(
                 backdrop = backdrop,
                 shape = shape,
                 containerColor = animatedContainerColor,
+                appearance = appearance,
                 onClick = onClick,
             )
             .let { if (border != null) it.border(border, shape) else it }

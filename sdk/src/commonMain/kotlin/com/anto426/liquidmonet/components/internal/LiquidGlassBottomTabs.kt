@@ -334,14 +334,14 @@ internal fun LiquidGlassBottomTabs(
                             // The accent comes from the recorded tab content. Tinting the whole
                             // active lens hides that content and makes the glass look like a pill.
                             val progress = dropletInteractionProgress
-                            val selectionColor =
-                                if (isLightSurface) {
-                                    Color.Black
-                                } else {
-                                    Color.White
-                                }
-                            drawRect(selectionColor.copy(alpha = 0.10f * (1f - progress)))
-                            drawRect(Color.Black.copy(alpha = 0.03f * progress))
+                            val rest = 1f - progress
+                            if (isLightSurface) {
+                                drawRect(accentColor.copy(alpha = 0.13f * rest))
+                                drawRect(accentColor.copy(alpha = 0.04f * progress))
+                            } else {
+                                drawRect(Color.White.copy(alpha = 0.10f * rest))
+                                drawRect(Color.Black.copy(alpha = 0.03f * progress))
+                            }
                         },
                     )
                     .height(contentHeight)

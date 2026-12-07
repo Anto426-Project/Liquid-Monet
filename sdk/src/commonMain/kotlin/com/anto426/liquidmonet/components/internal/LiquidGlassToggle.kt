@@ -177,8 +177,8 @@ internal fun LiquidGlassToggle(
     // Fade the resting thumb out on press only when the lens refracts the track; keep it visible
     // in frosted-no-lens mode so dragging never makes the thumb vanish.
     val thumbColor =
-        if (isFrostedWithoutLens) {
-            Color.White.copy(alpha = 0.94f)
+        if (isFrostedWithoutLens || isLightSurface) {
+            Color.White.copy(alpha = 0.96f)
         } else {
             glassColors.content.copy(alpha = 0.90f)
         }

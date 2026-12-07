@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import com.anto426.liquidmonet.components.internal.motion.liquidControlLayerBlock
+import com.anto426.liquidmonet.glass.LiquidGlassAppearance
 import com.anto426.liquidmonet.glass.LiquidGlassRole
 import com.anto426.liquidmonet.glass.liquidGlass
 import com.anto426.liquidmonet.glass.runtime.LiquidGlassPreset
@@ -48,7 +49,9 @@ internal fun Modifier.liquidControlInteractive(
     interactionSource: MutableInteractionSource? = null,
     backdrop: Backdrop? = null,
     containerColor: Color? = null,
+    glassRole: LiquidGlassRole = LiquidGlassRole.Control,
     preset: LiquidGlassPreset? = null,
+    appearance: LiquidGlassAppearance = LiquidGlassAppearance.Default,
     onClick: () -> Unit,
 ): Modifier {
     val currentOnClick = rememberUpdatedState(onClick)
@@ -86,10 +89,11 @@ internal fun Modifier.liquidControlInteractive(
         control.liquidGlass(
             backdrop = backdrop,
             shape = shape,
-            role = LiquidGlassRole.Control,
+            role = glassRole,
             containerColor = containerColor,
             preset = preset,
             interactive = enabled,
+            appearance = appearance,
         )
 }
 
