@@ -9,16 +9,23 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -30,12 +37,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -94,122 +99,104 @@ fun LiquidOtpInput(
             otpValue.filter { it.isDigit() }.take(length)
         }
 
-    // Keep selection and IME composition state local. Recreating TextFieldValue for every
-    // character would move the selection to the end and make native text gestures restart.
-    var textFieldValueState by remember {
-        mutableStateOf(
-            TextFieldValue(
-                text = normalizedOtp,
-                selection = TextRange(normalizedOtp.length),
-            )
-        )
-    }
+    val textFieldState = rememberTextFieldState(initialText = normalizedOtp)
+    val latestNormalizedOtp by rememberUpdatedState(normalizedOtp)
+    val latestOnOtpChange by rememberUpdatedState(onOtpChange)
+    val latestOnComplete by rememberUpdatedState(onComplete)
     var lastCompletedOtp by remember { mutableStateOf<String?>(null) }
 
-    val textMatchesExternalValue = textFieldValueState.text == normalizedOtp
-    val textFieldValue =
-        textFieldValueState.copy(
-            text = normalizedOtp,
-            selection =
-                TextRange(
-                    start = textFieldValueState.selection.start.coerceIn(0, normalizedOtp.length),
-                    end = textFieldValueState.selection.end.coerceIn(0, normalizedOtp.length),
-                ),
-            composition = textFieldValueState.composition.takeIf { textMatchesExternalValue },
-        )
-    SideEffect {
-        if (textFieldValueState != textFieldValue) {
-            textFieldValueState = textFieldValue
+    LaunchedEffect(normalizedOtp) {
+        if (textFieldState.text.toString() != normalizedOtp) {
+            textFieldState.setTextAndPlaceCursorAtEnd(normalizedOtp)
         }
         if (normalizedOtp.length < length && lastCompletedOtp != null) {
             lastCompletedOtp = null
         }
     }
 
-    BasicTextField(
-        value = textFieldValue,
-        onValueChange = { newValue ->
-            val filteredText = newValue.text.filter { it.isDigit() }.take(length)
-            val filteredValue =
-                if (filteredText == newValue.text) {
-                    newValue
-                } else {
-                    fun mappedSelectionOffset(offset: Int): Int =
-                        newValue.text
-                            .take(offset.coerceIn(0, newValue.text.length))
-                            .count { it.isDigit() }
-                            .coerceAtMost(filteredText.length)
-
-                    newValue.copy(
-                        text = filteredText,
-                        selection =
-                            TextRange(
-                                start = mappedSelectionOffset(newValue.selection.start),
-                                end = mappedSelectionOffset(newValue.selection.end),
-                            ),
-                        composition = null,
-                    )
-                }
-            val previousText = textFieldValueState.text
-            val textChanged = filteredText != previousText
-            textFieldValueState = filteredValue
-
-            if (textChanged && filteredText != normalizedOtp) {
-                if (filteredText.length > previousText.length) {
+    LaunchedEffect(textFieldState, length) {
+        var previousText = textFieldState.text.toString()
+        snapshotFlow { textFieldState.text.toString() }.collect { currentText ->
+            val filtered = currentText.filter { it.isDigit() }.take(length)
+            if (filtered != currentText) {
+                textFieldState.setTextAndPlaceCursorAtEnd(filtered)
+                return@collect
+            }
+            if (filtered != previousText) {
+                if (filtered.length > previousText.length) {
                     hapticFeedback.performLiquidHaptic(LiquidHapticCue.Input)
                 }
-                onOtpChange(filteredText)
-                if (filteredText.length == length && lastCompletedOtp != filteredText) {
-                    lastCompletedOtp = filteredText
-                    onComplete?.invoke(filteredText)
-                } else if (filteredText.length < length) {
+                previousText = filtered
+                if (filtered != latestNormalizedOtp) {
+                    latestOnOtpChange(filtered)
+                }
+                if (filtered.length == length && lastCompletedOtp != filtered) {
+                    lastCompletedOtp = filtered
+                    latestOnComplete?.invoke(filtered)
+                } else if (filtered.length < length) {
                     lastCompletedOtp = null
                 }
             }
-        },
+        }
+    }
+
+    val otpInputTransformation =
+        remember(length) {
+            InputTransformation {
+                val raw = asCharSequence().toString()
+                val filtered = raw.filter { it.isDigit() }.take(length)
+                if (filtered != raw) {
+                    replace(0, this.length, filtered)
+                }
+            }
+        }
+
+    BasicTextField(
+        state = textFieldState,
+        inputTransformation = otpInputTransformation,
         modifier =
             modifier.focusRequester(focusRequester).onFocusChanged { isFocused = it.isFocused },
+        lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions =
             KeyboardOptions(
                 keyboardType = KeyboardType.NumberPassword,
                 imeAction = ImeAction.Done,
             ),
-        keyboardActions =
-            KeyboardActions(
-                onDone = {
-                    keyboardController?.hide()
-                    val currentOtp = textFieldValueState.text
-                    if (currentOtp.length == length && lastCompletedOtp != currentOtp) {
-                        lastCompletedOtp = currentOtp
-                        onComplete?.invoke(currentOtp)
-                    }
+        onKeyboardAction =
+            KeyboardActionHandler {
+                keyboardController?.hide()
+                val currentOtp = textFieldState.text.toString()
+                if (currentOtp.length == length && lastCompletedOtp != currentOtp) {
+                    lastCompletedOtp = currentOtp
+                    latestOnComplete?.invoke(currentOtp)
                 }
-            ),
+            },
         cursorBrush = SolidColor(Color.Transparent),
         enabled = enabled,
-        decorationBox = {
-            BoxWithConstraints(contentAlignment = Alignment.Center) {
-                val density = LocalDensity.current
-                val layout = resolveLiquidOtpLayout(
-                    length = length,
-                    availableWidth = if (constraints.hasBoundedWidth) maxWidth else null,
-                    preferredCellWidth = cellWidth,
-                    preferredCellHeight = cellHeight,
-                    preferredSpacing = spacing,
-                    fontScale = density.fontScale,
-                )
-                val cellShape = remember(layout.cornerRadius) { RoundedRectangle(layout.cornerRadius) }
-                FlowRow(
-                    modifier = Modifier
-                        .padding(vertical = 3.dp)
-                        .graphicsLayer(clip = false),
-                    horizontalArrangement = Arrangement.spacedBy(layout.spacing, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(layout.spacing),
-                    maxItemsInEachRow = layout.columns,
-                ) {
-                    for (i in 0 until length) {
-                        val currentOtp = textFieldValue.text
-                        val rawChar = currentOtp.getOrNull(i)?.toString() ?: ""
+        decorator =
+            TextFieldDecorator {
+                BoxWithConstraints(contentAlignment = Alignment.Center) {
+                    val density = LocalDensity.current
+                    val layout = resolveLiquidOtpLayout(
+                        length = length,
+                        availableWidth = if (constraints.hasBoundedWidth) maxWidth else null,
+                        preferredCellWidth = cellWidth,
+                        preferredCellHeight = cellHeight,
+                        preferredSpacing = spacing,
+                        fontScale = density.fontScale,
+                    )
+                    val cellShape = remember(layout.cornerRadius) { RoundedRectangle(layout.cornerRadius) }
+                    val currentOtp = textFieldState.text.toString()
+                    FlowRow(
+                        modifier = Modifier
+                            .padding(vertical = 3.dp)
+                            .graphicsLayer(clip = false),
+                        horizontalArrangement = Arrangement.spacedBy(layout.spacing, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(layout.spacing),
+                        maxItemsInEachRow = layout.columns,
+                    ) {
+                        for (i in 0 until length) {
+                            val rawChar = currentOtp.getOrNull(i)?.toString() ?: ""
                         val displayChar = if (obscureText && rawChar.isNotEmpty()) "\u2022" else rawChar
                         val isCurrent =
                             isFocused &&

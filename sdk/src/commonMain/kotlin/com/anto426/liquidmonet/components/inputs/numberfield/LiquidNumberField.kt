@@ -11,15 +11,19 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -137,13 +141,35 @@ fun LiquidNumberField(
     val formattedValue = remember(clampedValue, decimals) {
         LiquidNumberFieldMath.format(clampedValue, decimals)
     }
-    var textBuffer by remember { mutableStateOf(formattedValue) }
+    val textFieldState = rememberTextFieldState(initialText = formattedValue)
+    val latestRange by rememberUpdatedState(range)
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
 
     LaunchedEffect(formattedValue, isFocused) {
-        if (!isFocused) {
-            textBuffer = formattedValue
+        if (!isFocused && textFieldState.text.toString() != formattedValue) {
+            textFieldState.setTextAndPlaceCursorAtEnd(formattedValue)
         }
     }
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }.collect { current ->
+            LiquidNumberFieldMath.parse(current, latestRange)?.let(latestOnValueChange)
+        }
+    }
+    val numericInputTransformation =
+        remember(decimals, range.start) {
+            InputTransformation {
+                val raw = asCharSequence().toString()
+                val filtered =
+                    raw.filter { ch ->
+                        ch.isDigit() ||
+                            (decimals > 0 && (ch == '.' || ch == ',')) ||
+                            (range.start < 0.0 && ch == '-')
+                    }
+                if (filtered != raw) {
+                    replace(0, length, filtered)
+                }
+            }
+        }
 
     val borderColor by
         LiquidNumberFieldMotion.animateColor(
@@ -201,7 +227,7 @@ fun LiquidNumberField(
                     onClick = {
                         hapticFeedback.performLiquidHaptic(LiquidHapticCue.Input)
                         val next = LiquidNumberFieldMath.step(clampedValue, -step, range, decimals)
-                        textBuffer = LiquidNumberFieldMath.format(next, decimals)
+                        textFieldState.setTextAndPlaceCursorAtEnd(LiquidNumberFieldMath.format(next, decimals))
                         onValueChange(next)
                     },
                     enabled = canDecrement,
@@ -226,19 +252,10 @@ fun LiquidNumberField(
                         )
                     }
                     BasicTextField(
-                        value = textBuffer,
-                        onValueChange = { incoming ->
-                            val filtered =
-                                incoming.filter { ch ->
-                                    ch.isDigit() ||
-                                        (decimals > 0 && (ch == '.' || ch == ',')) ||
-                                        (range.start < 0.0 && ch == '-')
-                                }
-                            textBuffer = filtered
-                            LiquidNumberFieldMath.parse(filtered, range)?.let(onValueChange)
-                        },
+                        state = textFieldState,
+                        inputTransformation = numericInputTransformation,
                         enabled = enabled,
-                        singleLine = true,
+                        lineLimits = TextFieldLineLimits.SingleLine,
                         interactionSource = interactionSource,
                         modifier = Modifier.weight(1f, fill = false),
                         textStyle =
@@ -274,7 +291,7 @@ fun LiquidNumberField(
                     onClick = {
                         hapticFeedback.performLiquidHaptic(LiquidHapticCue.Input)
                         val next = LiquidNumberFieldMath.step(clampedValue, step, range, decimals)
-                        textBuffer = LiquidNumberFieldMath.format(next, decimals)
+                        textFieldState.setTextAndPlaceCursorAtEnd(LiquidNumberFieldMath.format(next, decimals))
                         onValueChange(next)
                     },
                     enabled = canIncrement,

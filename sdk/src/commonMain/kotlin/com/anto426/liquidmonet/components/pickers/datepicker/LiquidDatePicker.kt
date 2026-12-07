@@ -46,7 +46,7 @@ import com.anto426.liquidmonet.components.buttons.iconbutton.LiquidIconButton
 import com.anto426.liquidmonet.components.buttons.iconbutton.LiquidIconButtonVariant
 import com.anto426.liquidmonet.components.cards.card.LiquidCard
 import com.anto426.liquidmonet.components.display.badge.LiquidBadge
-import com.anto426.liquidmonet.components.display.divider.LiquidHorizontalDivider
+import com.anto426.liquidmonet.components.display.divider.LiquidDivider
 import com.anto426.liquidmonet.components.interaction.liquidClickable
 import com.anto426.liquidmonet.components.internal.LiquidHapticCue
 import com.anto426.liquidmonet.components.internal.liquidControlInteractive
@@ -402,7 +402,7 @@ private fun LiquidDatePickerContent(
         )
     }
 
-    LiquidHorizontalDivider()
+    LiquidDivider()
 
     // Body: either 4x3 year picker or 6x7 day grid (kept at matching height to prevent dialog jumps)
     AnimatedContent(

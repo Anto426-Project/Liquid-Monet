@@ -13,17 +13,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -68,6 +74,24 @@ fun LiquidSearchBar(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
 
+    val textFieldState = rememberTextFieldState(initialText = query)
+    val latestQuery by rememberUpdatedState(query)
+    val latestOnQueryChange by rememberUpdatedState(onQueryChange)
+    val latestOnSearch by rememberUpdatedState(onSearch)
+
+    LaunchedEffect(query) {
+        if (textFieldState.text.toString() != query) {
+            textFieldState.setTextAndPlaceCursorAtEnd(query)
+        }
+    }
+    LaunchedEffect(textFieldState) {
+        snapshotFlow { textFieldState.text.toString() }.collect { current ->
+            if (current != latestQuery) {
+                latestOnQueryChange(current)
+            }
+        }
+    }
+
     val colorScheme = MaterialTheme.colorScheme
     val contentColor = colorScheme.onSurface
     val primaryColor = colorScheme.primary
@@ -90,7 +114,8 @@ fun LiquidSearchBar(
 
     // Fluid recoil on the main capsule as the water drop separates.
     // Keep as State<Float> so the read is deferred to graphicsLayer (0 recompositions per frame).
-    val dropletSeparating = query.isNotEmpty()
+    val currentText = textFieldState.text.toString()
+    val dropletSeparating = currentText.isNotEmpty()
     val recoilProgress =
         LiquidSearchBarMotion.animateFloat(
             targetValue = if (dropletSeparating) 1f else 0f,
@@ -105,8 +130,7 @@ fun LiquidSearchBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicTextField(
-            value = query,
-            onValueChange = onQueryChange,
+            state = textFieldState,
             modifier =
                 Modifier.weight(1f)
                     .heightIn(min = 54.dp)
@@ -127,7 +151,7 @@ fun LiquidSearchBar(
                     )
                     .border(width = borderWidth, color = animatedBorderColor, shape = shape),
             enabled = enabled,
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             textStyle =
                 TextStyle(
                     color = contentColor,
@@ -137,49 +161,56 @@ fun LiquidSearchBar(
                 ),
             cursorBrush = SolidColor(primaryColor),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke(query) }),
+            onKeyboardAction =
+                KeyboardActionHandler {
+                    latestOnSearch?.invoke(textFieldState.text.toString())
+                },
             interactionSource = interactionSource,
-            decorationBox = { innerTextField ->
-                Row(
-                    modifier =
-                        Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Start,
-                ) {
-                    Icon(
-                        imageVector = LiquidIcons.Search,
-                        contentDescription = searchIconContentDescription,
-                        tint = if (isFocused) primaryColor else contentColor.copy(alpha = 0.70f),
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Box(
-                        modifier = Modifier.weight(1f).padding(vertical = 10.dp),
-                        contentAlignment = Alignment.CenterStart,
+            decorator =
+                TextFieldDecorator { innerTextField ->
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth().heightIn(min = 54.dp).padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Start,
                     ) {
-                        if (query.isEmpty()) {
-                            Text(
-                                text = placeholderText,
-                                style =
-                                    TextStyle(
-                                        color = placeholderColor,
-                                        fontSize = 15.5.sp,
-                                        lineHeight = 20.sp,
-                                        fontWeight = FontWeight.Normal,
-                                    ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                        Icon(
+                            imageVector = LiquidIcons.Search,
+                            contentDescription = searchIconContentDescription,
+                            tint = if (isFocused) primaryColor else contentColor.copy(alpha = 0.70f),
+                            modifier = Modifier.size(22.dp),
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Box(
+                            modifier = Modifier.weight(1f).padding(vertical = 10.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            if (textFieldState.text.isEmpty()) {
+                                Text(
+                                    text = placeholderText,
+                                    style =
+                                        TextStyle(
+                                            color = placeholderColor,
+                                            fontSize = 15.5.sp,
+                                            lineHeight = 20.sp,
+                                            fontWeight = FontWeight.Normal,
+                                        ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            innerTextField()
                         }
-                        innerTextField()
                     }
-                }
-            },
+                },
         )
 
         LiquidSplitClearButton(
-            visible = query.isNotEmpty(),
-            onClick = { onQueryChange("") },
+            visible = currentText.isNotEmpty(),
+            onClick = {
+                textFieldState.setTextAndPlaceCursorAtEnd("")
+                onQueryChange("")
+            },
             size = 54.dp,
             backdrop = effectiveBackdrop,
             enabled = enabled,
