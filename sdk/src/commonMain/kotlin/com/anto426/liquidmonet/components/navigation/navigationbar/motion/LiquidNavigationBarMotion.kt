@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.Dp
 import com.anto426.liquidmonet.glass.runtime.LiquidGlassPerformanceState
 import com.anto426.liquidmonet.motion.LiquidMotion
 import com.anto426.liquidmonet.motion.animateLiquidDpAsState
+import com.anto426.liquidmonet.motion.animateLiquidFloatAsState
 
 /** Motion owned by LiquidNavigationBar; no rendering or application state. */
 internal object LiquidNavigationBarMotion {
@@ -18,7 +19,33 @@ internal object LiquidNavigationBarMotion {
     ): State<Dp> =
         animateLiquidDpAsState(
             targetValue,
-            remember(performance) { LiquidMotion.spatialSpring(performance) },
+            remember(performance) { LiquidMotion.screenSpring(performance) },
+            label,
+        )
+
+    @Composable
+    fun animateAlpha(
+        targetValue: Float,
+        performance: LiquidGlassPerformanceState,
+        label: String,
+    ): State<Float> =
+        animateLiquidFloatAsState(
+            targetValue,
+            remember(performance) {
+                LiquidMotion.tween(performance, LiquidMotion.FastDurationMillis, LiquidMotion.EmphasizedDecelerate)
+            },
+            label,
+        )
+
+    @Composable
+    fun animateScale(
+        targetValue: Float,
+        performance: LiquidGlassPerformanceState,
+        label: String,
+    ): State<Float> =
+        animateLiquidFloatAsState(
+            targetValue,
+            remember(performance) { LiquidMotion.screenSpring(performance) },
             label,
         )
 }

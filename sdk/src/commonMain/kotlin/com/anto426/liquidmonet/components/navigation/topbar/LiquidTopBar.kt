@@ -1,5 +1,6 @@
 ﻿package com.anto426.liquidmonet.components.navigation.topbar
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,10 +47,13 @@ import com.anto426.liquidmonet.components.buttons.iconbutton.LiquidIconButtonVar
 import com.anto426.liquidmonet.components.inputs.searchbar.LiquidSearchBar
 import com.anto426.liquidmonet.components.menu.morphingaction.LiquidMorphingAction
 import com.anto426.liquidmonet.components.navigation.topbar.motion.LiquidTopBarMotion
+import com.anto426.liquidmonet.glass.LiquidGlassAppearance
 import com.anto426.liquidmonet.glass.LiquidGlassBackdropPolicy
 import com.anto426.liquidmonet.glass.LiquidGlassContainerMode
+import com.anto426.liquidmonet.glass.LiquidGlassLegibility
 import com.anto426.liquidmonet.glass.LiquidGlassRole
 import com.anto426.liquidmonet.glass.LocalLiquidGlassContainerMode
+import com.anto426.liquidmonet.glass.LocalLiquidGlassLegibility
 import com.anto426.liquidmonet.glass.LocalLiquidGlassTopBarScrollBehavior
 import com.anto426.liquidmonet.glass.emptyLiquidGlassBackdrop
 import com.anto426.liquidmonet.glass.liquidGlass
@@ -100,6 +104,8 @@ fun LiquidTopBar(
     onSearchActiveChange: ((Boolean) -> Unit)? = null,
     searchPlaceholder: String = "Cerca...",
     onHeightChanged: ((Dp) -> Unit)? = null,
+    legibility: LiquidGlassLegibility = LocalLiquidGlassLegibility.current,
+    appearance: LiquidGlassAppearance = LiquidGlassAppearance.Default,
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val effectiveBackdrop = resolveLiquidGlassBackdrop(backdrop, policy = backdropPolicy)
@@ -131,6 +137,8 @@ fun LiquidTopBar(
                         role = LiquidGlassRole.TopBar,
                         performance = topBarPerformance,
                         backdropPolicy = backdropPolicy,
+                        legibility = legibility,
+                        appearance = appearance,
                     )
         )
 
@@ -140,41 +148,55 @@ fun LiquidTopBar(
                 LocalLiquidGlassContentBackdrop provides effectiveBackdrop,
                 LocalLiquidGlassContainerMode provides LiquidGlassContainerMode.Shared,
             ) {
+                val titleTransition = LiquidTopBarMotion.titleTransition<Triple<String, String?, String?>>(performance)
                 val titleContent: @Composable () -> Unit = {
-                    Column {
-                        LiquidTopBarTitle(
-                            title = title,
-                            statusBadge = statusBadge,
-                            compactTitle = compactTitle,
-                            collapsedFraction = collapsedFraction,
-                            variant = variant,
-                        )
-                        if (!subtitle.isNullOrBlank()) {
-                            val subtitleAlpha = (1f - (collapsedFraction * 2.5f)).coerceIn(0f, 1f)
-                            if (subtitleAlpha > 0.01f) {
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = subtitle,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.graphicsLayer { alpha = subtitleAlpha },
-                                )
+                    AnimatedContent(
+                        targetState = Triple(title, subtitle, statusBadge),
+                        transitionSpec = titleTransition,
+                        label = "liquidTopBarTitle",
+                    ) { (currentTitle, currentSubtitle, currentBadge) ->
+                        Column {
+                            LiquidTopBarTitle(
+                                title = currentTitle,
+                                statusBadge = currentBadge,
+                                compactTitle = compactTitle,
+                                collapsedFraction = collapsedFraction,
+                                variant = variant,
+                            )
+                            if (!currentSubtitle.isNullOrBlank()) {
+                                val subtitleAlpha = (1f - (collapsedFraction * 2.5f)).coerceIn(0f, 1f)
+                                if (subtitleAlpha > 0.01f) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = currentSubtitle,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.graphicsLayer { alpha = subtitleAlpha },
+                                    )
+                                }
                             }
                         }
                     }
                 }
 
                 val navigationIconContent: @Composable () -> Unit = {
-                    if (showNavigationIcon && onNavigationClick != null) {
-                        LiquidIconButton(
-                            icon = LiquidIcons.ArrowBack,
-                            onClick = onNavigationClick,
-                            modifier = Modifier.padding(start = 12.dp, end = 4.dp),
-                            iconSize = 20.dp,
-                            variant = LiquidIconButtonVariant.TopBarAction,
-                            backdrop = effectiveBackdrop,
-                        )
+                    if (onNavigationClick != null) {
+                        AnimatedVisibility(
+                            visible = showNavigationIcon,
+                            enter = remember(performance) { LiquidTopBarMotion.navIconEnter(performance) },
+                            exit = remember(performance) { LiquidTopBarMotion.navIconExit(performance) },
+                            label = "liquidTopBarNavIcon",
+                        ) {
+                            LiquidIconButton(
+                                icon = LiquidIcons.ArrowBack,
+                                onClick = onNavigationClick,
+                                modifier = Modifier.padding(start = 12.dp, end = 4.dp),
+                                iconSize = 20.dp,
+                                variant = LiquidIconButtonVariant.TopBarAction,
+                                backdrop = effectiveBackdrop,
+                            )
+                        }
                     } else {
                         navigationIcon()
                     }

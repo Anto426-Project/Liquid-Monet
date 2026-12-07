@@ -2,6 +2,7 @@ package com.anto426.liquidmonet.components.navigation.floatingtoolbar.motion
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -18,6 +19,7 @@ import com.anto426.liquidmonet.components.navigation.floatingtoolbar.LiquidFloat
 import com.anto426.liquidmonet.glass.runtime.LiquidGlassPerformanceState
 import com.anto426.liquidmonet.motion.LiquidMotion
 import com.anto426.liquidmonet.motion.animateLiquidColorAsState
+import com.anto426.liquidmonet.motion.animateLiquidFloatAsState
 
 /** Motion owned by LiquidFloatingToolbar; no rendering or application state. */
 internal object LiquidFloatingToolbarMotion {
@@ -37,7 +39,7 @@ internal object LiquidFloatingToolbarMotion {
                     slideInHorizontally(animationSpec = spatial) { it / 2 }
             }
         return slide +
-            fadeIn(LiquidMotion.tween(performance, 180)) +
+            fadeIn(LiquidMotion.tween(performance, 180, LiquidMotion.EmphasizedDecelerate)) +
             scaleIn(
                 initialScale = 0.92f,
                 animationSpec = LiquidMotion.snappySpring(performance),
@@ -60,12 +62,19 @@ internal object LiquidFloatingToolbarMotion {
                     slideOutHorizontally(animationSpec = spatial) { it / 2 }
             }
         return slide +
-            fadeOut(LiquidMotion.tween(performance, 140)) +
+            fadeOut(LiquidMotion.tween(performance, 130, LiquidMotion.EmphasizedAccelerate)) +
             scaleOut(
                 targetScale = 0.92f,
                 animationSpec = LiquidMotion.snappySpring(performance),
             )
     }
+
+    fun dropletSpring(performance: LiquidGlassPerformanceState): FiniteAnimationSpec<Float> =
+        LiquidMotion.spring(
+            performance = performance,
+            dampingRatio = 0.74f,
+            stiffness = 380f,
+        )
 
     @Composable
     fun animateColor(
@@ -75,7 +84,26 @@ internal object LiquidFloatingToolbarMotion {
     ): State<Color> =
         animateLiquidColorAsState(
             targetValue = targetValue,
-            animationSpec = remember(performance) { LiquidMotion.interactiveSpring(performance) },
+            animationSpec =
+                remember(performance) {
+                    LiquidMotion.tween(
+                        performance,
+                        LiquidMotion.FastDurationMillis,
+                        LiquidMotion.EmphasizedDecelerate,
+                    )
+                },
+            label = label,
+        )
+
+    @Composable
+    fun animateIconScale(
+        selected: Boolean,
+        performance: LiquidGlassPerformanceState,
+        label: String,
+    ): State<Float> =
+        animateLiquidFloatAsState(
+            targetValue = if (selected) 1.08f else 1f,
+            animationSpec = remember(performance) { LiquidMotion.snappySpring(performance) },
             label = label,
         )
 }

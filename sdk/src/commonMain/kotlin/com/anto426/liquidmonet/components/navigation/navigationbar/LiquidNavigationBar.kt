@@ -104,11 +104,23 @@ private fun LiquidNavigationBarShell(
     content: @Composable () -> Unit,
 ) {
     val performance = LocalLiquidGlassPerformance.current
-    val navBarOffsetY by
+    val navBarOffsetY =
         LiquidNavigationBarMotion.animateDp(
             targetValue = if (visible) 0.dp else 120.dp,
             performance = performance,
             label = "navBarOffsetY",
+        )
+    val navBarAlpha =
+        LiquidNavigationBarMotion.animateAlpha(
+            targetValue = if (visible) 1f else 0f,
+            performance = performance,
+            label = "navBarAlpha",
+        )
+    val navBarScale =
+        LiquidNavigationBarMotion.animateScale(
+            targetValue = if (visible) 1f else 0.96f,
+            performance = performance,
+            label = "navBarScale",
         )
 
     Box(
@@ -116,7 +128,10 @@ private fun LiquidNavigationBarShell(
             modifier
                 .fillMaxWidth()
                 .graphicsLayer {
-                    translationY = navBarOffsetY.toPx()
+                    translationY = navBarOffsetY.value.toPx()
+                    alpha = navBarAlpha.value
+                    scaleX = navBarScale.value
+                    scaleY = navBarScale.value
                 }
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
