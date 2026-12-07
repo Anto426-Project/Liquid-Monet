@@ -31,7 +31,7 @@ import com.anto426.liquidmonet.components.cards.accordion.motion.LiquidAccordion
 import com.anto426.liquidmonet.components.cards.card.LiquidCard
 import com.anto426.liquidmonet.components.cards.card.LiquidCardColors
 import com.anto426.liquidmonet.components.cards.card.LiquidCardDefaults
-import com.anto426.liquidmonet.components.display.divider.LiquidHorizontalDivider
+import com.anto426.liquidmonet.components.display.divider.LiquidDivider
 import com.anto426.liquidmonet.components.display.iconcontainer.liquidIconContainer
 import com.anto426.liquidmonet.components.interaction.liquidClickable
 import com.anto426.liquidmonet.components.layout.expandablecontent.LiquidExpandableContent
@@ -179,7 +179,7 @@ fun LiquidExpandableCard(
                     modifier = Modifier.fillMaxWidth().padding(style.contentPadding),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (style.showDivider) LiquidHorizontalDivider()
+                    if (style.showDivider) LiquidDivider()
                     content()
                 }
             }

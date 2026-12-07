@@ -34,7 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anto426.liquidmonet.components.buttons.iconbutton.LiquidIconButton
 import com.anto426.liquidmonet.components.cards.mediacontroller.motion.LiquidMediaControllerMotion
-import com.anto426.liquidmonet.components.feedback.progressbar.LiquidLinearProgressIndicator
+import com.anto426.liquidmonet.components.feedback.progressbar.LiquidProgressIndicator
+import com.anto426.liquidmonet.components.feedback.progressbar.LiquidProgressIndicatorStyle
 import com.anto426.liquidmonet.components.internal.LiquidInputNormalization
 import com.anto426.liquidmonet.components.internal.liquidControlPressFeedback
 import com.anto426.liquidmonet.components.internal.motion.liquidControlLayerBlock
@@ -301,7 +302,8 @@ private fun LiquidMediaProgress(
     backdrop: Backdrop,
 ) {
     val progress by progressState
-    LiquidLinearProgressIndicator(
+    LiquidProgressIndicator(
+        style = LiquidProgressIndicatorStyle.Linear,
         progress = progress,
         backdrop = backdrop,
     )
