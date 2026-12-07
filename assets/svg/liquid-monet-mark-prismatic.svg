@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Liquid Monet">
+  <title>Liquid Monet</title>
+  <defs>
+    <linearGradient id="lm-upper-mark" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#E4E8F2"/>
+      <stop offset="100%" stop-color="#B9C2D6"/>
+    </linearGradient>
+    <linearGradient id="lm-prism-mark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C9E7FF"/>
+      <stop offset="45%" stop-color="#ECE7FF"/>
+      <stop offset="75%" stop-color="#D6C2FF"/>
+      <stop offset="100%" stop-color="#A8DAFF"/>
+    </linearGradient>
+    <clipPath id="lm-clip-upper">
+      <polygon points="0,0 512,0 512,94.4 0,401.6"/>
+    </clipPath>
+    <clipPath id="lm-clip-lower">
+      <polygon points="0,437.6 512,130.4 512,512 0,512"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#lm-clip-upper)">
+    <path d="M 160.58 228.04 L 242.35 109.74 Q 256 90 269.65 109.74 L 351.42 228.04 A 116 116 0 1 1 160.58 228.04 Z" fill="url(#lm-upper-mark)"/>
+  </g>
+  <g clip-path="url(#lm-clip-lower)">
+    <path d="M 160.58 228.04 L 242.35 109.74 Q 256 90 269.65 109.74 L 351.42 228.04 A 116 116 0 1 1 160.58 228.04 Z" fill="url(#lm-prism-mark)"/>
+  </g>
+</svg>

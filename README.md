@@ -1,6 +1,17 @@
-# Liquid Monet SDK
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/readme/hero-light.svg" />
+    <img alt="Liquid Monet" src="assets/readme/hero-dark.svg" width="100%" />
+  </picture>
+</div>
 
-[![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+<p align="center">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-Apache--2.0-blue.svg?style=flat-square" /></a>
+  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.4.21-7F52FF.svg?style=flat-square&logo=kotlin&logoColor=white" />
+  <img alt="Compose Multiplatform" src="https://img.shields.io/badge/Compose%20Multiplatform-1.12.2-4285F4.svg?style=flat-square&logo=jetpackcompose&logoColor=white" />
+  <img alt="Android API" src="https://img.shields.io/badge/Android-API%2037-3DDC84.svg?style=flat-square&logo=android&logoColor=white" />
+</p>
 
 **Liquid Monet** is a Compose Multiplatform UI library that combines adaptive Material 3 controls,
 Monet color and real optical glass (blur, lens refraction, chromatic aberration and highlights).
@@ -11,19 +22,19 @@ SDK 2.0 groups each component with its state and motion: see [API migration](doc
 
 ## Features
 
-- **Component-owned optical glass**: cards, controls, menus, bars, dialogs, sheets, toast and media surfaces sample the active scene themselves.
+- **Component-owned optical glass**: cards, controls, menus, bars, dialogs, sheets, toast and media surfaces sample the active scene themselves in both Dark and Light polarity (with Snell refraction and light-mode optical calibration).
 - **Adaptive rendering engine**: quality, refraction and motion respond to the device/performance profile.
-- **Monet dynamic color**: real-time palette harmonization with animated seed changes.
+- **Monet dynamic color & animated theme reveal**: real-time palette harmonization with animated seed changes and GPU circular liquid-wave Dark ↔ Light transitions (`LiquidThemeTransitionStyle.LiquidReveal`, `rememberLiquidThemeOriginAnchor`).
 - **Material-style controls with liquid interaction**:
   - `LiquidTopBar` & `LiquidSearchBar`
-  - `LiquidNavigationBar` & `LiquidTabBar`
+  - `LiquidNavigationBar`, `LiquidFloatingToolbar` & `LiquidTabBar`
   - `LiquidDialog`, `LiquidSheet`, `LiquidToast` & `LiquidSnackbar`
-  - `LiquidCard`, `LiquidButton`, `LiquidFloatingActionButton`, `LiquidSwitch`, `LiquidSlider` & `LiquidRangeSlider`
+  - `LiquidCard`, `LiquidButton`, `LiquidButtonGroup` (`Connected` / `Docked`), `LiquidFloatingActionButton`, `LiquidSwitch`, `LiquidSlider` & `LiquidRangeSlider`
   - `LiquidLoading`, `LiquidLinearProgressIndicator` & `LiquidCircularProgressIndicator`
   - `LiquidMediaController`, `LiquidStatusCard`, `LiquidChip` & `LiquidShimmerBox`
-  - `LiquidAnimatedSwitcher`, `LiquidChipSelectionGroup` & `LiquidLazyFooter`
+  - `LiquidAnimatedSwitcher`, `rememberLiquidNavigationTransitions`, `LiquidChipSelectionGroup` & `LiquidLazyFooter`
   - Nine screen-transition presets and five entrance styles via `LiquidScreenEntrance` / `LiquidSectionEntrance`
-  - one `LiquidTextField` API with `LiquidTextFieldType` for text, email, phone, number, password and text area
+  - One `LiquidTextField` API with `LiquidTextFieldType` for text, email, phone, number, password and text area
 
 ---
 
@@ -33,9 +44,13 @@ SDK 2.0 groups each component with its state and motion: see [API migration](doc
 
 ```kotlin
 LiquidMonetTheme(
+    darkTheme = isDark,
     useMonetEngine = true,
-    customMonetSeed = LiquidMonetPresets.Sapphire
+    customMonetSeed = LiquidMonetPresets.Sapphire,
+    themeTransitionStyle = LiquidThemeTransitionStyle.LiquidReveal,
 ) {
+    val themeAnchor = rememberLiquidThemeOriginAnchor()
+
     LiquidGlassScene(
         modifier = Modifier.fillMaxSize(),
         background = {
@@ -46,6 +61,14 @@ LiquidMonetTheme(
     ) { backdrop ->
         LiquidCard(backdropState = backdrop) {
             Text("Powered by Liquid Monet")
+            LiquidButton(
+                modifier = Modifier.liquidThemeOriginAnchor(themeAnchor),
+                text = "Cambia tema",
+                onClick = {
+                    themeAnchor.trigger()
+                    isDark = !isDark
+                },
+            )
         }
     }
 }
@@ -53,6 +76,10 @@ LiquidMonetTheme(
 
 Components inside a `LiquidGlassScene` resolve its backdrop automatically. The explicit
 `backdropState` parameter remains useful for standalone surfaces and advanced layer composition.
+When `themeTransitionStyle = LiquidThemeTransitionStyle.LiquidReveal` is active, flipping `darkTheme`
+radiates a GPU circular liquid wave directly from the triggered `liquidThemeOriginAnchor` (falling
+back to `Crossfade` when reduced motion is enabled) while `LocalLiquidDarkTheme.current` keeps
+status bar styling and child surfaces synchronized.
 
 ### Custom cards with independent actions
 
@@ -239,6 +266,15 @@ Il pacchetto contiene Android AAR, metadati Maven/KMP e KLIB per iOS arm64 e sim
 Il collegamento del framework e i test sul simulatore richiedono macOS/Xcode.
 Dopo la pubblicazione di una nuova Release, il progetto consumatore deve aggiornare esplicitamente
 la versione della dipendenza; le modifiche ai sorgenti locali non cambiano i binari già pubblicati.
+
+## Brand assets
+
+Vector marks, adaptive README hero banners and social previews live under [`assets/`](assets/):
+
+- [`assets/svg/`](assets/svg/) — Dark/Light prismatic marks, horizontal lockups, monochrome variants and `24×24` UI icon
+- [`assets/readme/`](assets/readme/) — Adaptive `hero-dark.svg` & `hero-light.svg` README banners (`1200×360`)
+- [`assets/banners/`](assets/banners/) — GitHub Social Preview (`1280×640`) and OpenGraph (`1200×630`) assets
+- [`assets/avatar/`](assets/avatar/) — Retina PNG exports (`1024×1024` and `1280×320`)
 
 ## Licenza
 

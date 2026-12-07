@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Liquid Monet">
+  <defs>
+    <linearGradient id="og-u" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#1A1D26"/>
+      <stop offset="55%" stop-color="#0E1016"/>
+      <stop offset="100%" stop-color="#2D3347"/>
+    </linearGradient>
+    <linearGradient id="og-p" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5B7CFA"/>
+      <stop offset="48%" stop-color="#8A6EF3"/>
+      <stop offset="100%" stop-color="#38A8D8"/>
+    </linearGradient>
+    <clipPath id="og-cu">
+      <polygon points="0,0 512,0 512,94.4 0,401.6"/>
+    </clipPath>
+    <clipPath id="og-cl">
+      <polygon points="0,437.6 512,130.4 512,512 0,512"/>
+    </clipPath>
+  </defs>
+  <rect width="1200" height="630" fill="#FFFFFF"/>
+  <rect x="28" y="28" width="1144" height="574" fill="none" stroke="#0E1016" stroke-opacity="0.12" stroke-width="1.5"/>
+  <g transform="translate(274, 210)">
+    <g transform="translate(0, 0) scale(0.41)">
+      <g clip-path="url(#og-cu)">
+        <path d="M 160.58 228.04 L 242.35 109.74 Q 256 90 269.65 109.74 L 351.42 228.04 A 116 116 0 1 1 160.58 228.04 Z" fill="url(#og-u)"/>
+      </g>
+      <g clip-path="url(#og-cl)">
+        <path d="M 160.58 228.04 L 242.35 109.74 Q 256 90 269.65 109.74 L 351.42 228.04 A 116 116 0 1 1 160.58 228.04 Z" fill="url(#og-p)"/>
+      </g>
+    </g>
+    <text x="218" y="128" fill="#0E1016" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif" font-size="72" font-weight="600" letter-spacing="-1.8">Liquid Monet</text>
+  </g>
+</svg>

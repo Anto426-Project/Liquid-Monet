@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" role="img" aria-label="Liquid Monet">
+  <title>Liquid Monet</title>
+  <defs>
+    <clipPath id="lm24-u">
+      <polygon points="0,0 24,0 24,4.34 0,18.74"/>
+    </clipPath>
+    <clipPath id="lm24-l">
+      <polygon points="0,21.06 24,6.66 24,24 0,24"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#lm24-u)">
+    <path d="M 5.83 10.24 L 11.12 2.58 Q 12 1.3 12.88 2.58 L 18.17 10.24 A 7.5 7.5 0 1 1 5.83 10.24 Z" fill="currentColor"/>
+  </g>
+  <g clip-path="url(#lm24-l)">
+    <path d="M 5.83 10.24 L 11.12 2.58 Q 12 1.3 12.88 2.58 L 18.17 10.24 A 7.5 7.5 0 1 1 5.83 10.24 Z" fill="currentColor" fill-opacity="0.65"/>
+  </g>
+</svg>
