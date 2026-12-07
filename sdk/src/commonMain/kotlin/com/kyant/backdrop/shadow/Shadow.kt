@@ -8,7 +8,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.math.ceil
 
 @Immutable
 data class Shadow(
@@ -24,4 +27,27 @@ data class Shadow(
         @Stable
         val Default: Shadow = Shadow()
     }
+}
+
+internal data class ShadowLayerGeometry(
+    val padX: Float,
+    val padY: Float,
+    val layerSize: IntSize
+)
+
+internal fun computeShadowLayerGeometry(
+    width: Float,
+    height: Float,
+    radius: Float,
+    offsetX: Float,
+    offsetY: Float
+): ShadowLayerGeometry {
+    val safeRadius = radius.coerceAtLeast(0f)
+    val padX = safeRadius * 2f + abs(offsetX)
+    val padY = safeRadius * 2f + abs(offsetY)
+    val layerSize = IntSize(
+        ceil(width + padX * 2f).toInt().coerceAtLeast(1),
+        ceil(height + padY * 2f).toInt().coerceAtLeast(1)
+    )
+    return ShadowLayerGeometry(padX = padX, padY = padY, layerSize = layerSize)
 }

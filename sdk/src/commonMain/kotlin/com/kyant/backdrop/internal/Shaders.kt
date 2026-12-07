@@ -22,12 +22,12 @@ float2 safeNormalize(float2 v) {
     return len > 0.0001 ? v / len : float2(0.0, 0.0);
 }
 
-float radiusAt(float2 coord, float4 radii) {
-    if (coord.x >= 0.0) {
-        if (coord.y <= 0.0) return radii.y;
+float radiusAt(float2 centeredCoord, float4 radii) {
+    if (centeredCoord.x >= 0.0) {
+        if (centeredCoord.y <= 0.0) return radii.y;
         else return radii.z;
     } else {
-        if (coord.y <= 0.0) return radii.x;
+        if (centeredCoord.y <= 0.0) return radii.x;
         else return radii.w;
     }
 }
@@ -73,7 +73,7 @@ half4 main(float2 coord) {
     }
     float2 halfSize = size * 0.5;
     float2 centeredCoord = (coord + offset) - halfSize;
-    float radius = radiusAt(coord, cornerRadii);
+    float radius = radiusAt(centeredCoord, cornerRadii);
     
     float sd = sdRoundedRect(centeredCoord, halfSize, radius);
     if (-sd >= refractionHeight) {
@@ -113,7 +113,7 @@ half4 main(float2 coord) {
     }
     float2 halfSize = size * 0.5;
     float2 centeredCoord = (coord + offset) - halfSize;
-    float radius = radiusAt(coord, cornerRadii);
+    float radius = radiusAt(centeredCoord, cornerRadii);
     
     float sd = sdRoundedRect(centeredCoord, halfSize, radius);
     if (-sd >= refractionHeight) {
@@ -182,7 +182,7 @@ half4 main(float2 coord) {
     }
     float2 halfSize = size * 0.5;
     float2 centeredCoord = coord - halfSize;
-    float radius = radiusAt(coord, cornerRadii);
+    float radius = radiusAt(centeredCoord, cornerRadii);
     
     float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
     float2 grad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius);
@@ -197,6 +197,7 @@ uniform float2 size;
 uniform float4 cornerRadii;
 uniform float angle;
 uniform float falloff;
+uniform float darkWeight;
 
 $RoundedRectSDF
 
@@ -206,7 +207,7 @@ half4 main(float2 coord) {
     }
     float2 halfSize = size * 0.5;
     float2 centeredCoord = coord - halfSize;
-    float radius = radiusAt(coord, cornerRadii);
+    float radius = radiusAt(centeredCoord, cornerRadii);
     
     float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));
     float2 grad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius);
@@ -214,7 +215,8 @@ half4 main(float2 coord) {
     float d = dot(grad, normal);
     float intensity = pow(abs(d), max(0.1, falloff));
     float t = step(0.0, d);
-    return half4(t, t, t, 1.0) * intensity;
+    float sideWeight = mix(clamp(darkWeight, 0.0, 1.0), 1.0, t);
+    return half4(t, t, t, 1.0) * (intensity * sideWeight);
 }"""
 
 internal const val AdaptiveLegibilityShaderString = """

@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.fastCoerceAtLeast
 import androidx.compose.ui.util.fastCoerceAtMost
 import com.kyant.backdrop.BackdropEffectScope
+import com.kyant.backdrop.BackdropEffectScopeImpl
 import com.kyant.backdrop.internal.RoundedRectRefractionShaderString
 import com.kyant.backdrop.internal.RoundedRectRefractionWithDispersionShaderString
 import com.kyant.backdrop.internal.RuntimeShaderEffect
@@ -19,6 +20,20 @@ fun BackdropEffectScope.lens(
     depthEffect: Boolean = false,
     chromaticAberration: Boolean = false
 ) {
+    lens(
+        refractionHeight = refractionHeight,
+        refractionAmount = refractionAmount,
+        depthEffect = depthEffect,
+        chromaticAberration = if (chromaticAberration) 1f else 0f
+    )
+}
+
+fun BackdropEffectScope.lens(
+    @FloatRange(from = 0.0) refractionHeight: Float,
+    @FloatRange(from = 0.0) refractionAmount: Float,
+    depthEffect: Boolean,
+    @FloatRange(from = 0.0) chromaticAberration: Float
+) {
     if (!isRuntimeShaderSupported()) return
     if (refractionHeight <= 0f || refractionAmount <= 0f) return
     val currentSize = size
@@ -28,11 +43,14 @@ fun BackdropEffectScope.lens(
         padding = (padding - refractionHeight).fastCoerceAtLeast(0f)
     }
 
+    val aberration = if (chromaticAberration.isFinite()) chromaticAberration.fastCoerceAtLeast(0f) else 0f
+    val useDispersion = aberration > 0.001f
+
     val cornerRadii = cornerRadii
     val effect =
         if (cornerRadii != null) {
             val shader =
-                if (!chromaticAberration) {
+                if (!useDispersion) {
                     obtainRuntimeShader(
                         "Refraction",
                         RoundedRectRefractionShaderString
@@ -50,8 +68,8 @@ fun BackdropEffectScope.lens(
                 setFloatUniform("refractionHeight", refractionHeight)
                 setFloatUniform("refractionAmount", -refractionAmount)
                 setFloatUniform("depthEffect", if (depthEffect) 1f else 0f)
-                if (chromaticAberration) {
-                    setFloatUniform("chromaticAberration", 1f)
+                if (useDispersion) {
+                    setFloatUniform("chromaticAberration", aberration)
                 }
             }
             RuntimeShaderEffect(shader, "content")
@@ -65,19 +83,15 @@ private val BackdropEffectScope.cornerRadii: FloatArray?
     get() {
         val currentSize = size
         if (!currentSize.isSpecified || currentSize.width <= 0f || currentSize.height <= 0f) return null
+        val out = (this as? BackdropEffectScopeImpl)?.cornerRadiiBuffer ?: FloatArray(4)
         return when (val shape = shape) {
             is AbsoluteRoundedCornerShape -> {
                 val maxRadius = currentSize.minDimension / 2f
-                val topLeft = shape.topStart.toPx(currentSize, this)
-                val topRight = shape.topEnd.toPx(currentSize, this)
-                val bottomRight = shape.bottomEnd.toPx(currentSize, this)
-                val bottomLeft = shape.bottomStart.toPx(currentSize, this)
-                floatArrayOf(
-                    topLeft.fastCoerceAtMost(maxRadius),
-                    topRight.fastCoerceAtMost(maxRadius),
-                    bottomRight.fastCoerceAtMost(maxRadius),
-                    bottomLeft.fastCoerceAtMost(maxRadius)
-                )
+                out[0] = shape.topStart.toPx(currentSize, this).fastCoerceAtMost(maxRadius)
+                out[1] = shape.topEnd.toPx(currentSize, this).fastCoerceAtMost(maxRadius)
+                out[2] = shape.bottomEnd.toPx(currentSize, this).fastCoerceAtMost(maxRadius)
+                out[3] = shape.bottomStart.toPx(currentSize, this).fastCoerceAtMost(maxRadius)
+                out
             }
 
             is CornerBasedShape -> {
@@ -95,12 +109,11 @@ private val BackdropEffectScope.cornerRadii: FloatArray?
                 val bottomLeft =
                     if (isLtr) shape.bottomStart.toPx(currentSize, this)
                     else shape.bottomEnd.toPx(currentSize, this)
-                floatArrayOf(
-                    topLeft.fastCoerceAtMost(maxRadius),
-                    topRight.fastCoerceAtMost(maxRadius),
-                    bottomRight.fastCoerceAtMost(maxRadius),
-                    bottomLeft.fastCoerceAtMost(maxRadius)
-                )
+                out[0] = topLeft.fastCoerceAtMost(maxRadius)
+                out[1] = topRight.fastCoerceAtMost(maxRadius)
+                out[2] = bottomRight.fastCoerceAtMost(maxRadius)
+                out[3] = bottomLeft.fastCoerceAtMost(maxRadius)
+                out
             }
 
             else -> null

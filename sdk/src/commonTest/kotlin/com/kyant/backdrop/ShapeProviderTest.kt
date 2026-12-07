@@ -30,4 +30,16 @@ class ShapeProviderTest {
         assertNotEquals(first, enlarged)
         assertEquals(2, computations)
     }
+
+    @Test fun equalShapeBlocksProduceEqualShapeProviders() {
+        val blockA: () -> Shape = { androidx.compose.ui.graphics.RectangleShape }
+        val blockB: () -> Shape = { androidx.compose.ui.graphics.RectangleShape }
+        val first = ShapeProvider(blockA)
+        val second = ShapeProvider(blockA)
+        val different = ShapeProvider(blockB)
+
+        assertEquals(first, second)
+        assertEquals(first.hashCode(), second.hashCode())
+        assertNotEquals(first, different)
+    }
 }

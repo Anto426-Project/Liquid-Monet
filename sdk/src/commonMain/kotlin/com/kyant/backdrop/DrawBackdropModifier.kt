@@ -26,6 +26,7 @@ import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.ObserverModifierNode
 import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.node.invalidatePlacement
 import androidx.compose.ui.node.observeReads
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.platform.InspectorInfo
@@ -225,7 +226,7 @@ private class DrawBackdropElement(
     override fun create(): DrawBackdropNode {
         return DrawBackdropNode(
             backdrop = backdrop,
-            shapeProvider = shapeProvider,
+            initialShapeProvider = shapeProvider,
             effects = effects,
             layerBlock = layerBlock,
             exportedBackdrop = exportedBackdrop,
@@ -238,11 +239,15 @@ private class DrawBackdropElement(
     }
 
     override fun update(node: DrawBackdropNode) {
-        val effectsChanged = node.effects !== effects ||
-            node.shapeProvider.shapeBlock !== shapeProvider.shapeBlock ||
+        val shapeChanged = node.shapeProvider != shapeProvider
+        val effectsChanged = node.effects != effects ||
+            shapeChanged ||
             node.resolutionScale != resolutionScale
         node.backdrop = backdrop
-        node.shapeProvider = shapeProvider
+        if (shapeChanged) {
+            node.shapeProvider = shapeProvider
+            node.invalidatePlacement()
+        }
         node.effects = effects
         node.layerBlock = layerBlock
         if (node.exportedBackdrop != exportedBackdrop) {
@@ -307,7 +312,7 @@ private class DrawBackdropElement(
 
 private class DrawBackdropNode(
     var backdrop: Backdrop,
-    var shapeProvider: ShapeProvider,
+    initialShapeProvider: ShapeProvider,
     var effects: BackdropEffectScope.() -> Unit,
     var layerBlock: (GraphicsLayerScope.() -> Unit)?,
     var exportedBackdrop: LayerBackdrop?,
@@ -317,6 +322,8 @@ private class DrawBackdropNode(
     var onDrawFront: (DrawScope.() -> Unit)?,
     var resolutionScale: Float
 ) : LayoutModifierNode, DrawModifierNode, GlobalPositionAwareModifierNode, ObserverModifierNode, Modifier.Node() {
+
+    var shapeProvider: ShapeProvider by mutableStateOf(initialShapeProvider)
 
     private val effectScope =
         object : BackdropEffectScopeImpl() {

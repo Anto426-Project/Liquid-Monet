@@ -30,6 +30,7 @@ internal abstract class BackdropEffectScopeImpl : BackdropEffectScope, RuntimeSh
     override var renderEffect: RenderEffect? = null
 
     private val runtimeShaderCache = RuntimeShaderCacheImpl()
+    internal val cornerRadiiBuffer = FloatArray(4)
 
     override fun obtainRuntimeShader(key: String, string: String): RuntimeShader? {
         return runtimeShaderCache.obtainRuntimeShader(key, string)

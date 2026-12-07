@@ -34,7 +34,9 @@ internal class InnerShadowElement(
     }
 
     override fun update(node: InnerShadowNode) {
-        node.shapeProvider = shapeProvider
+        if (node.shapeProvider != shapeProvider) {
+            node.shapeProvider = shapeProvider
+        }
         node.shadow = shadow
         node.invalidateDraw()
     }
@@ -85,7 +87,10 @@ internal class InnerShadowNode(
 
         if (!isRenderEffectSupported()) return
 
-        val shadow = shadow() ?: return
+        val shadow = shadow()
+        if (shadow == null || shadow.alpha <= 0f || shadow.radius.value <= 0f || size.width <= 0f || size.height <= 0f) {
+            return
+        }
 
         val shadowLayer = shadowLayer
         if (shadowLayer != null) {

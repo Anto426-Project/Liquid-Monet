@@ -2,7 +2,10 @@
 
 Reference: https://github.com/Kyant0/AndroidLiquidGlass
 
-Compared against branch `kmp`, commit `65ab177e90e5c1d8c62e70cf7755841982da65f6`.
+Compared against branch `kmp`, commit `e09a0cb02de6d566c9de0070fcd3329d759ea005`
+(originally restored from `65ab177e90e5c1d8c62e70cf7755841982da65f6`, then updated with
+centered-coordinate `radiusAt` shader fix, extended sRGB `RuntimeShader` color uniforms,
+and `Paint.nativePaint`).
 The local comparison checkout is in UniApp's `.local-references/AndroidLiquidGlass`,
 excluded through UniApp's `.git/info/exclude`. It is not a build dependency.
 

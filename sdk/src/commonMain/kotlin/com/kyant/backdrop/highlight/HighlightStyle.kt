@@ -72,7 +72,8 @@ interface HighlightStyle {
 
     @Immutable
     data class Ambient(
-        @param:FloatRange(from = 0.0, to = 1.0) val intensity: Float = 0.38f
+        @param:FloatRange(from = 0.0, to = 1.0) val intensity: Float = 0.38f,
+        @param:FloatRange(from = 0.0, to = 1.0) val darkWeight: Float = 0.55f,
     ) : HighlightStyle {
 
         override val color: Color = Color.White.copy(alpha = intensity)
@@ -92,6 +93,7 @@ interface HighlightStyle {
                     setFloatUniform("cornerRadii", getCornerRadii(shape))
                     setFloatUniform("angle", 45f * (PI / 180f).toFloat())
                     setFloatUniform("falloff", 1f)
+                    setFloatUniform("darkWeight", darkWeight.coerceIn(0f, 1f))
                 }
             } else {
                 null

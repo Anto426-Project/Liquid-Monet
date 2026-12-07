@@ -44,7 +44,7 @@ internal class SkikoRuntimeShader(val shader: RuntimeShaderBuilder) : RuntimeSha
     }
 
     override fun setColorUniform(name: String, color: Color) {
-        val srgb = color.convert(ColorSpaces.Srgb)
+        val srgb = color.convert(ColorSpaces.ExtendedSrgb)
         val alpha = srgb.alpha
         shader.uniform(name, srgb.red * alpha, srgb.green * alpha, srgb.blue * alpha, alpha)
     }

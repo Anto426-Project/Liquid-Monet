@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import com.kyant.backdrop.internal.ShapeProvider
 import com.kyant.backdrop.internal.blur
-import kotlin.math.ceil
 
 internal class ShadowElement(
     val shapeProvider: ShapeProvider,
@@ -32,7 +31,9 @@ internal class ShadowElement(
     }
 
     override fun update(node: ShadowNode) {
-        node.shapeProvider = shapeProvider
+        if (node.shapeProvider != shapeProvider) {
+            node.shapeProvider = shapeProvider
+        }
         node.shadow = shadow
         node.invalidateDraw()
     }
@@ -77,7 +78,10 @@ internal class ShadowNode(
     private var previousBlurRadius = Float.NaN
 
     override fun ContentDrawScope.draw() {
-        val shadow = shadow() ?: return drawContent()
+        val shadow = shadow()
+        if (shadow == null || shadow.alpha <= 0f || shadow.radius.value <= 0f || size.width <= 0f || size.height <= 0f) {
+            return drawContent()
+        }
 
         val shadowLayer = shadowLayer
         if (shadowLayer != null) {
@@ -88,10 +92,8 @@ internal class ShadowNode(
             val radius = shadow.radius.toPx()
             val offsetX = shadow.offset.x.toPx()
             val offsetY = shadow.offset.y.toPx()
-            val shadowSize = IntSize(
-                ceil(size.width + radius * 4f + offsetX).toInt(),
-                ceil(size.height + radius * 4f + offsetY).toInt()
-            )
+            val geometry = computeShadowLayerGeometry(size.width, size.height, radius, offsetX, offsetY)
+            val shadowSize = geometry.layerSize
             val outline = shapeProvider.shape.createOutline(size, layoutDirection, density)
 
             shadowLayer.alpha = shadow.alpha
@@ -102,7 +104,7 @@ internal class ShadowNode(
                 recordedOutline != outline || recordedSize != shadowSize || recordedDensity != density.density) {
                 configurePaint(shadow)
                 shadowLayer.record(shadowSize) {
-                    translate(radius * 2f + offsetX, radius * 2f + offsetY) {
+                    translate(geometry.padX + offsetX, geometry.padY + offsetY) {
                         val canvas = drawContext.canvas
                         canvas.drawOutline(outline, paint)
                         canvas.translate(-offsetX, -offsetY)
@@ -116,7 +118,7 @@ internal class ShadowNode(
                 recordedDensity = density.density
             }
 
-            translate(-radius * 2f, -radius * 2f) {
+            translate(-geometry.padX, -geometry.padY) {
                 drawLayer(shadowLayer)
             }
         }
