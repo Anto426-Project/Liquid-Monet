@@ -36,19 +36,71 @@ data class LiquidMonetSeed(
 ) {
     companion object {
         fun fromColor(color: Color): LiquidMonetSeed {
-            val lightPrimary = blend(color, Black, 0.15f)
-            val darkPrimary = blend(color, White, 0.40f)
-            val lightSecondary = blend(color, Color(0xFF535F70), 0.30f)
-            val darkSecondary = blend(color, Color(0xFFBBC7DB), 0.35f)
-            val lightTertiary = blend(color, Color(0xFF6B5778), 0.30f)
-            val darkTertiary = blend(color, Color(0xFFD6BAE4), 0.35f)
+            val (h, s, v) = color.toMonetHsv()
+            if (s < 0.06f) {
+                val lightPrimary = blend(color, Black, 0.22f)
+                val darkPrimary = blend(color, White, 0.45f)
+                val lightSecondary = blend(lightPrimary, Color(0xFF5A606A), 0.25f)
+                val darkSecondary = blend(darkPrimary, Color(0xFFC2C7D0), 0.25f)
+                val lightTertiary = blend(lightPrimary, Color(0xFF646974), 0.25f)
+                val darkTertiary = blend(darkPrimary, Color(0xFFCFD3DC), 0.25f)
+                return LiquidMonetSeed(
+                    lightPrimary = lightPrimary,
+                    darkPrimary = darkPrimary,
+                    lightSecondary = lightSecondary,
+                    darkSecondary = darkSecondary,
+                    lightTertiary = lightTertiary,
+                    darkTertiary = darkTertiary,
+                )
+            }
+
+            // Preserve the exact chosen hue across both Light and Dark polarity instead of
+            // bleaching darkPrimary with 40% white or mixing in fixed Sapphire/Violet anchors.
+            val lightPrimary =
+                monetHsvToColor(
+                    hue = h,
+                    saturation = s.coerceIn(0.38f, 0.92f),
+                    value = v.coerceIn(0.34f, 0.62f),
+                )
+            val darkPrimary =
+                monetHsvToColor(
+                    hue = h,
+                    saturation = (s * 0.80f).coerceIn(0.36f, 0.74f),
+                    value = 0.92f,
+                )
+            val secondaryHue = (h + 16f) % 360f
+            val lightSecondary =
+                monetHsvToColor(
+                    hue = secondaryHue,
+                    saturation = (s * 0.58f).coerceIn(0.24f, 0.62f),
+                    value = v.coerceIn(0.38f, 0.56f),
+                )
+            val darkSecondary =
+                monetHsvToColor(
+                    hue = secondaryHue,
+                    saturation = (s * 0.52f).coerceIn(0.26f, 0.54f),
+                    value = 0.84f,
+                )
+            val tertiaryHue = (h + 36f) % 360f
+            val lightTertiary =
+                monetHsvToColor(
+                    hue = tertiaryHue,
+                    saturation = (s * 0.68f).coerceIn(0.32f, 0.72f),
+                    value = v.coerceIn(0.38f, 0.58f),
+                )
+            val darkTertiary =
+                monetHsvToColor(
+                    hue = tertiaryHue,
+                    saturation = (s * 0.60f).coerceIn(0.34f, 0.64f),
+                    value = 0.86f,
+                )
             return LiquidMonetSeed(
                 lightPrimary = lightPrimary,
                 darkPrimary = darkPrimary,
                 lightSecondary = lightSecondary,
                 darkSecondary = darkSecondary,
                 lightTertiary = lightTertiary,
-                darkTertiary = darkTertiary
+                darkTertiary = darkTertiary,
             )
         }
     }
@@ -112,24 +164,24 @@ object LiquidMonetEngine {
         val seedPrimary = (if (darkTheme) darkPrimary else lightPrimary).copy(alpha = 1f)
         val seedSecondary = (if (darkTheme) darkSecondary else lightSecondary).copy(alpha = 1f)
         val seedTertiary = (if (darkTheme) darkTertiary else lightTertiary).copy(alpha = 1f)
-        val lightBase = Color(0xFFF3F3F6)
-        val lightDim = blend(lightBase, seedPrimary, 0.30f)
+        val lightBase = Color(0xFFFAFBFD)
+        val lightDim = blend(Color(0xFFE4E9F2), seedPrimary, 0.14f)
         val primary = if (darkTheme) seedPrimary else readableLightAccent(seedPrimary, lightDim)
         val secondary = if (darkTheme) seedSecondary else readableLightAccent(seedSecondary, lightDim)
         val tertiary = if (darkTheme) seedTertiary else readableLightAccent(seedTertiary, lightDim)
         val error = if (darkTheme) Color(0xFFFFB4AB) else Color(0xFFBA1A1A)
-        val target = if (darkTheme) Black else lightBase
+        val target = if (darkTheme) Black else White
 
-        val primaryContainer = blend(seedPrimary, target, if (darkTheme) 0.42f else 0.73f)
-        val secondaryContainer = blend(seedSecondary, target, if (darkTheme) 0.40f else 0.75f)
-        val tertiaryContainer = blend(seedTertiary, target, if (darkTheme) 0.40f else 0.75f)
-        val errorContainer = blend(error, target, if (darkTheme) 0.40f else 0.78f)
+        val primaryContainer = blend(seedPrimary, target, if (darkTheme) 0.42f else 0.80f)
+        val secondaryContainer = blend(seedSecondary, target, if (darkTheme) 0.40f else 0.82f)
+        val tertiaryContainer = blend(seedTertiary, target, if (darkTheme) 0.40f else 0.82f)
+        val errorContainer = blend(error, target, if (darkTheme) 0.40f else 0.84f)
 
         return if (darkTheme) {
-            val neutralSurface = Color(0xFF121212)
-            val neutralBackground = Color(0xFF090A0F)
-            val neutralOnSurface = Color(0xFFE6E1E5)
-            val neutralOnSurfaceVariant = Color(0xFFCAC4D0)
+            val neutralBackground = blend(Color(0xFF0A0B0F), seedPrimary, 0.055f)
+            val neutralSurface = blend(Color(0xFF121318), seedPrimary, 0.045f)
+            val neutralOnSurface = blend(Color(0xFFF0F2F6), seedPrimary, 0.05f)
+            val neutralOnSurfaceVariant = blend(Color(0xFFC2C6D0), seedPrimary, 0.11f)
 
             darkColorScheme(
                 primary = primary,
@@ -152,26 +204,26 @@ object LiquidMonetEngine {
                 onBackground = neutralOnSurface,
                 surface = neutralSurface,
                 onSurface = neutralOnSurface,
-                surfaceDim = Color(0xFF0E0E0E),
-                surfaceBright = Color(0xFF323232),
-                surfaceContainerLowest = Color(0xFF0C0C0C),
-                surfaceContainerLow = Color(0xFF161616),
-                surfaceContainer = Color(0xFF1E1E1E),
-                surfaceContainerHigh = Color(0xFF262626),
-                surfaceContainerHighest = Color(0xFF303030),
-                surfaceVariant = Color(0xFF222222),
+                surfaceDim = blend(Color(0xFF0E0F14), seedPrimary, 0.04f),
+                surfaceBright = blend(Color(0xFF32343C), seedPrimary, 0.07f),
+                surfaceContainerLowest = blend(Color(0xFF0B0C10), seedPrimary, 0.035f),
+                surfaceContainerLow = blend(Color(0xFF15171D), seedPrimary, 0.045f),
+                surfaceContainer = blend(Color(0xFF1D1F26), seedPrimary, 0.055f),
+                surfaceContainerHigh = blend(Color(0xFF252730), seedPrimary, 0.065f),
+                surfaceContainerHighest = blend(Color(0xFF2E313B), seedPrimary, 0.075f),
+                surfaceVariant = blend(Color(0xFF22242C), seedSecondary, 0.08f),
                 onSurfaceVariant = neutralOnSurfaceVariant,
-                outline = Color(0xFF49454F),
-                outlineVariant = Color(0xFF303030),
-                inverseSurface = Color(0xFFE6E1E5),
-                inverseOnSurface = Color(0xFF313033),
+                outline = blend(Color(0xFF4A4E58), seedPrimary, 0.16f),
+                outlineVariant = blend(Color(0xFF2E313A), seedPrimary, 0.12f),
+                inverseSurface = blend(Color(0xFFECEEF3), seedPrimary, 0.04f),
+                inverseOnSurface = Color(0xFF20222A),
                 inversePrimary = blend(primary, White, 0.34f),
                 surfaceTint = Color.Transparent, // ZERO TINTING OF SURFACES
                 scrim = Black
             )
         } else {
-            val onSurface = blend(Color(0xFF1C1D24), seedPrimary, 0.12f)
-            val onSurfaceVariant = readableLightAccent(blend(Color(0xFF434451), seedPrimary, 0.14f), lightDim)
+            val onSurface = blend(Color(0xFF10131A), seedPrimary, 0.08f)
+            val onSurfaceVariant = readableLightAccent(blend(Color(0xFF474C5A), seedPrimary, 0.10f), lightDim)
 
             lightColorScheme(
                 primary = primary,
@@ -190,23 +242,23 @@ object LiquidMonetEngine {
                 onError = contentColorFor(error),
                 errorContainer = errorContainer,
                 onErrorContainer = contentColorFor(errorContainer),
-                background = blend(lightBase, seedPrimary, 0.17f),
+                background = blend(Color(0xFFF6F8FC), seedPrimary, 0.06f),
                 onBackground = onSurface,
-                surface = blend(lightBase, seedPrimary, 0.12f),
+                surface = blend(lightBase, seedPrimary, 0.04f),
                 onSurface = onSurface,
                 surfaceDim = lightDim,
-                surfaceBright = blend(lightBase, seedPrimary, 0.06f),
-                surfaceContainerLowest = blend(lightBase, seedPrimary, 0.08f),
-                surfaceContainerLow = blend(lightBase, seedPrimary, 0.11f),
-                surfaceContainer = blend(lightBase, seedPrimary, 0.15f),
-                surfaceContainerHigh = blend(lightBase, seedPrimary, 0.20f),
-                surfaceContainerHighest = blend(lightBase, seedPrimary, 0.25f),
-                surfaceVariant = blend(lightBase, seedSecondary, 0.23f),
+                surfaceBright = White,
+                surfaceContainerLowest = White,
+                surfaceContainerLow = blend(Color(0xFFFCFDFF), seedPrimary, 0.025f),
+                surfaceContainer = blend(Color(0xFFF3F6FA), seedPrimary, 0.065f),
+                surfaceContainerHigh = blend(Color(0xFFEDF1F7), seedPrimary, 0.085f),
+                surfaceContainerHighest = blend(Color(0xFFE7ECF4), seedPrimary, 0.11f),
+                surfaceVariant = blend(Color(0xFFEEF1F7), seedSecondary, 0.10f),
                 onSurfaceVariant = onSurfaceVariant,
-                outline = blend(Color(0xFF6D707B), seedPrimary, 0.22f),
-                outlineVariant = blend(Color(0xFFC5C7CE), seedPrimary, 0.20f),
-                inverseSurface = Color(0xFF313033),
-                inverseOnSurface = Color(0xFFF4EFF4),
+                outline = blend(Color(0xFF7B8190), seedPrimary, 0.14f),
+                outlineVariant = blend(Color(0xFFD5DAE4), seedPrimary, 0.14f),
+                inverseSurface = Color(0xFF1A1D24),
+                inverseOnSurface = Color(0xFFF7F9FC),
                 inversePrimary = blend(primary, Black, 0.22f),
                 surfaceTint = Color.Transparent,
                 scrim = Black
@@ -216,7 +268,7 @@ object LiquidMonetEngine {
 }
 
 /** Darken only the usable foreground; light surfaces and containers still use the original seed. */
-private fun readableLightAccent(color: Color, background: Color): Color {
+internal fun readableLightAccent(color: Color, background: Color): Color {
     val maxForegroundLuminance = (background.luminance() + 0.05f) / 4.5f - 0.05f
     if (color.luminance() <= maxForegroundLuminance) return color
 
@@ -235,3 +287,45 @@ private fun readableLightAccent(color: Color, background: Color): Color {
 
 @Composable
 internal expect fun platformMonetSeed(fallback: LiquidMonetSeed): LiquidMonetSeed
+
+internal fun Color.toMonetHsv(): Triple<Float, Float, Float> {
+    val r = red
+    val g = green
+    val b = blue
+    val maxC = maxOf(r, g, b)
+    val minC = minOf(r, g, b)
+    val delta = maxC - minC
+    val hue =
+        when {
+            delta <= 0.0001f -> 0f
+            maxC == r -> 60f * (((g - b) / delta) % 6f)
+            maxC == g -> 60f * (((b - r) / delta) + 2f)
+            else -> 60f * (((r - g) / delta) + 4f)
+        }.let { if (it < 0f) it + 360f else it }
+    val saturation = if (maxC <= 0.0001f) 0f else delta / maxC
+    return Triple(hue, saturation, maxC)
+}
+
+internal fun monetHsvToColor(hue: Float, saturation: Float, value: Float): Color {
+    val h = ((hue % 360f) + 360f) % 360f
+    val s = saturation.coerceIn(0f, 1f)
+    val v = value.coerceIn(0f, 1f)
+    val c = v * s
+    val x = c * (1f - kotlin.math.abs(((h / 60f) % 2f) - 1f))
+    val m = v - c
+    val (rp, gp, bp) =
+        when {
+            h < 60f -> Triple(c, x, 0f)
+            h < 120f -> Triple(x, c, 0f)
+            h < 180f -> Triple(0f, c, x)
+            h < 240f -> Triple(0f, x, c)
+            h < 300f -> Triple(x, 0f, c)
+            else -> Triple(c, 0f, x)
+        }
+    return Color(
+        red = (rp + m).coerceIn(0f, 1f),
+        green = (gp + m).coerceIn(0f, 1f),
+        blue = (bp + m).coerceIn(0f, 1f),
+        alpha = 1f,
+    )
+}

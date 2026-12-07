@@ -49,15 +49,9 @@ fun LiquidMonetTheme(
     maximumGlassQuality: LiquidGlassQualityTier? = null,
     reduceMotion: Boolean = false,
     legibility: LiquidGlassLegibility = LiquidGlassLegibility.Standard,
+    themeTransitionStyle: LiquidThemeTransitionStyle = LiquidThemeTransitionStyle.LiquidReveal,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme =
-        LiquidMonetEngine.generateColorScheme(
-            darkTheme = darkTheme,
-            useSystemDynamic = useMonetEngine,
-            customSeed = customMonetSeed,
-        )
-
     val glassPerformance by
         rememberLiquidGlassPerformanceState(
             liquidIntensity = liquidIntensity,
@@ -66,11 +60,17 @@ fun LiquidMonetTheme(
         )
     val readyPerformance = glassPerformance
     if (readyPerformance == null) {
+        val startupColorScheme =
+            LiquidMonetEngine.generateColorScheme(
+                darkTheme = darkTheme,
+                useSystemDynamic = useMonetEngine,
+                customSeed = customMonetSeed,
+            )
         // Keep application content at one profile from its first composition. This lightweight
         // startup surface also avoids racing a glass-heavy screen against the graphics probe.
-        MaterialExpressiveTheme(colorScheme = colorScheme) {
+        MaterialExpressiveTheme(colorScheme = startupColorScheme) {
             Box(
-                Modifier.fillMaxSize().background(colorScheme.background),
+                Modifier.fillMaxSize().background(startupColorScheme.background),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
@@ -78,17 +78,38 @@ fun LiquidMonetTheme(
         }
         return
     }
-    val resolvedGlassColors =
-        glassColors ?: remember(colorScheme) { LiquidGlassDefaults.colors(colorScheme) }
-    CompositionLocalProvider(
-        LocalLiquidGlassPerformance provides readyPerformance,
-        LocalLiquidGlassColors provides resolvedGlassColors,
-        LocalLiquidGlassLegibility provides legibility,
-    ) {
-        MaterialExpressiveTheme(
-            colorScheme = colorScheme,
-            motionScheme = MotionScheme.expressive(),
-            content = content,
+
+    val targetColorScheme =
+        LiquidMonetEngine.generateColorScheme(
+            darkTheme = darkTheme,
+            useSystemDynamic = useMonetEngine,
+            customSeed = customMonetSeed,
         )
+
+    LiquidThemeRevealHost(
+        targetDarkTheme = darkTheme,
+        style = themeTransitionStyle,
+        performance = readyPerformance,
+        accentColor = targetColorScheme.primary,
+    ) { displayedDarkTheme ->
+        val colorScheme =
+            LiquidMonetEngine.generateColorScheme(
+                darkTheme = displayedDarkTheme,
+                useSystemDynamic = useMonetEngine,
+                customSeed = customMonetSeed,
+            )
+        val resolvedGlassColors =
+            glassColors ?: remember(colorScheme) { LiquidGlassDefaults.colors(colorScheme) }
+        CompositionLocalProvider(
+            LocalLiquidGlassPerformance provides readyPerformance,
+            LocalLiquidGlassColors provides resolvedGlassColors,
+            LocalLiquidGlassLegibility provides legibility,
+        ) {
+            MaterialExpressiveTheme(
+                colorScheme = colorScheme,
+                motionScheme = MotionScheme.expressive(),
+                content = content,
+            )
+        }
     }
 }
