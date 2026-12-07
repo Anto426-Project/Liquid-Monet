@@ -316,8 +316,8 @@ fun LiquidLineChart(
                 Canvas(modifier = Modifier.matchParentSize()) {
                     val width = size.width
                     val canvasHeight = size.height
-                    val paddingHorizontal = minOf(plotInset.toPx(), width / 4f)
-                    val paddingTop = verticalInset.toPx()
+                    val paddingHorizontal = minOf(maxOf(plotInset.toPx(), 12.dp.toPx()), width / 4f)
+                    val paddingTop = maxOf(verticalInset.toPx(), 12.dp.toPx())
                     val paddingBottom = paddingTop
                     val availableWidth = (width - paddingHorizontal * 2f).coerceAtLeast(0f)
                     val availableHeight = (canvasHeight - paddingTop - paddingBottom).coerceAtLeast(0f)

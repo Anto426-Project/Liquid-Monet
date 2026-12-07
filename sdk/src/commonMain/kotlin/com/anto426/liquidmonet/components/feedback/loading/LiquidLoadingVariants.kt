@@ -29,7 +29,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anto426.liquidmonet.components.feedback.loading.motion.LiquidLoadingMotion
-import com.anto426.liquidmonet.components.feedback.progressbar.LiquidCircularProgressIndicator
+import com.anto426.liquidmonet.components.feedback.progressbar.LiquidProgressIndicator
+import com.anto426.liquidmonet.components.feedback.progressbar.LiquidProgressIndicatorStyle
 import com.anto426.liquidmonet.glass.LiquidGlassRole
 import com.anto426.liquidmonet.glass.liquidGlass
 import com.anto426.liquidmonet.glass.runtime.LocalLiquidGlassPerformance
@@ -451,7 +452,8 @@ internal fun LiquidLoadingOverlay(
                         center = Offset(size.width / 2f, size.height / 2f),
                     )
                 }
-                LiquidCircularProgressIndicator(
+                LiquidProgressIndicator(
+                    style = LiquidProgressIndicatorStyle.Circular,
                     progress = progress,
                     modifier = Modifier.size(spinnerSize),
                     indicatorSize = spinnerSize,

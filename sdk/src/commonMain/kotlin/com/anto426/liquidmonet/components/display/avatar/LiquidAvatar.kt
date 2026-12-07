@@ -1,14 +1,6 @@
 package com.anto426.liquidmonet.components.display.avatar
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.isSpecified
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,28 +8,38 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.anto426.liquidmonet.components.internal.LiquidInputNormalization
+import androidx.compose.ui.zIndex
 import com.anto426.liquidmonet.components.interaction.liquidClickable
+import com.anto426.liquidmonet.components.internal.LiquidInputNormalization
 import com.anto426.liquidmonet.components.internal.liquidControlPressFeedback
 import com.anto426.liquidmonet.components.internal.motion.liquidControlLayer
 import com.anto426.liquidmonet.components.internal.rememberLiquidControlHighlight
@@ -57,6 +59,21 @@ enum class LiquidAvatarPresence {
     Away,
     Busy,
     Offline,
+}
+
+/** Rich descriptor for an avatar inside [LiquidAvatarGroup]. */
+@Immutable
+data class LiquidAvatarItem(
+    val initials: String? = null,
+    val icon: ImageVector? = null,
+    val presence: LiquidAvatarPresence = LiquidAvatarPresence.None,
+    val containerColor: Color? = null,
+)
+
+/** Pure helper calculating the hidden overflow badge count `+N`. */
+fun computeLiquidAvatarOverflow(totalCount: Int, maxVisible: Int): Int {
+    if (totalCount <= 0 || maxVisible <= 0) return 0
+    return (totalCount - maxVisible).coerceAtLeast(0)
 }
 
 /**
@@ -138,28 +155,29 @@ fun LiquidAvatar(
     }
 }
 
-/** LiquidAvatarGroup - Overlapping Stack of Liquid Glass Avatars with Tactile Interactions. */
+/**
+ * Rich overlapping avatar stack supporting per-item [LiquidAvatarItem] colors, icons, presence
+ * indicators, crisp surface separation rings, and an interactive `+N` overflow capsule.
+ */
 @Composable
 fun LiquidAvatarGroup(
-    avatars: List<String>, // List of initials
+    items: List<LiquidAvatarItem>,
     modifier: Modifier = Modifier,
-    maxDisplay: Int = 4,
+    maxVisible: Int = 4,
     size: Dp = 40.dp,
+    ringColor: Color = MaterialTheme.colorScheme.surface,
+    ringWidth: Dp = 2.dp,
     onAvatarClick: ((Int) -> Unit)? = null,
     onOverflowClick: (() -> Unit)? = null,
     backdrop: Backdrop = emptyLiquidGlassBackdrop(),
 ) {
-    val safeMaxDisplay =
-        LiquidInputNormalization.positive(
-            maxDisplay,
-            "LiquidAvatarGroup maxDisplay",
-        )
+    val safeMaxVisible = LiquidInputNormalization.positive(maxVisible, "LiquidAvatarGroup maxVisible")
     LiquidInputNormalization.positive(size, "LiquidAvatarGroup size")
     val glassColors = LiquidGlassTheme.colors
     val effectiveBackdrop = resolveLiquidGlassBackdrop(backdrop)
 
-    val displayList = avatars.take(safeMaxDisplay)
-    val overflowCount = (avatars.size - safeMaxDisplay).coerceAtLeast(0)
+    val visibleItems = items.take(safeMaxVisible)
+    val overflowCount = computeLiquidAvatarOverflow(items.size, safeMaxVisible)
     val overlapSpacing = -(size * 0.28f)
 
     Row(
@@ -167,39 +185,40 @@ fun LiquidAvatarGroup(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(overlapSpacing),
     ) {
-        displayList.forEachIndexed { index, initials ->
+        visibleItems.forEachIndexed { index, item ->
             LiquidAvatar(
-                initials = initials,
+                initials = item.initials,
+                icon = item.icon,
+                presence = item.presence,
+                containerColor = item.containerColor,
                 size = size,
-                onClick = { onAvatarClick?.invoke(index) },
+                border = BorderStroke(ringWidth, ringColor),
+                onClick = if (onAvatarClick != null) ({ onAvatarClick(index) }) else null,
                 backdrop = effectiveBackdrop,
+                modifier = Modifier.zIndex((visibleItems.size - index + 1).toFloat()),
             )
         }
 
         if (overflowCount > 0) {
             val overflowHighlight = rememberLiquidControlHighlight()
-
             Box(
                 modifier =
                     Modifier.size(size)
                         .liquidControlLayer(true, overflowHighlight)
                         .liquidControlPressFeedback(
-                            enabled = true,
+                            enabled = onOverflowClick != null,
                             interactiveHighlight = overflowHighlight,
                             shape = CircleShape,
                             drawHighlightOverlay = true,
                         )
                         .clickable(
+                            enabled = onOverflowClick != null,
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                             role = Role.Button,
                             onClick = { onOverflowClick?.invoke() },
                         )
-                        .border(
-                            1.5.dp,
-                            glassColors.outline,
-                            CircleShape,
-                        )
+                        .border(ringWidth, ringColor, CircleShape)
                         .liquidGlass(
                             backdrop = effectiveBackdrop,
                             shape = Capsule(),
@@ -214,10 +233,34 @@ fun LiquidAvatarGroup(
                         MaterialTheme.typography.labelMedium.copy(
                             fontWeight = FontWeight.Bold,
                             fontSize = (size.value * 0.34f).sp,
+                            fontFeatureSettings = "tnum",
                         ),
                     color = glassColors.content,
                 )
             }
         }
     }
+}
+
+/** Convenience overload of [LiquidAvatarGroup] taking a list of initials strings. */
+@Composable
+fun LiquidAvatarGroup(
+    avatars: List<String>,
+    modifier: Modifier = Modifier,
+    maxDisplay: Int = 4,
+    size: Dp = 40.dp,
+    onAvatarClick: ((Int) -> Unit)? = null,
+    onOverflowClick: (() -> Unit)? = null,
+    backdrop: Backdrop = emptyLiquidGlassBackdrop(),
+) {
+    val items = remember(avatars) { avatars.map { LiquidAvatarItem(initials = it) } }
+    LiquidAvatarGroup(
+        items = items,
+        modifier = modifier,
+        maxVisible = maxDisplay,
+        size = size,
+        onAvatarClick = onAvatarClick,
+        onOverflowClick = onOverflowClick,
+        backdrop = backdrop,
+    )
 }

@@ -34,13 +34,85 @@ import com.kyant.backdrop.backdrops.emptyBackdrop
 import kotlin.math.PI
 import kotlin.math.sin
 
+/** Visual style for [LiquidProgressIndicator]. */
+enum class LiquidProgressIndicatorStyle {
+    Linear,
+    Circular,
+}
+
 /**
- * LiquidLinearProgressIndicator - Organic Refractive Liquid Glass Linear Progress Indicator.
- * Features a calm recessed glass channel carrying an undulating fluid wave with tapered meniscus
- * endpoints, internal caustic sheen, and a luminous leading droplet.
+ * Canonical organic refractive Liquid Glass progress indicator supporting both
+ * [LiquidProgressIndicatorStyle.Linear] and [LiquidProgressIndicatorStyle.Circular] styles,
+ * in determinate (`progress != null`) and indeterminate (`progress == null`) modes.
  */
 @Composable
+fun LiquidProgressIndicator(
+    modifier: Modifier = Modifier,
+    style: LiquidProgressIndicatorStyle = LiquidProgressIndicatorStyle.Linear,
+    progress: Float? = null,
+    height: Dp = 8.dp,
+    indicatorSize: Dp = 40.dp,
+    strokeWidth: Dp = 4.dp,
+    trackColor: Color? = null,
+    progressColor: Color? = null,
+    backdrop: Backdrop = emptyBackdrop(),
+) {
+    when (style) {
+        LiquidProgressIndicatorStyle.Linear ->
+            LiquidLinearProgressIndicatorImpl(
+                modifier = modifier,
+                progress = progress,
+                height = height,
+                trackColor = trackColor,
+                progressColor = progressColor,
+                backdrop = backdrop,
+            )
+        LiquidProgressIndicatorStyle.Circular ->
+            LiquidCircularProgressIndicatorImpl(
+                modifier = modifier,
+                progress = progress,
+                indicatorSize = indicatorSize,
+                strokeWidth = strokeWidth,
+                trackColor = trackColor,
+                progressColor = progressColor,
+                color = null,
+                backdrop = backdrop,
+            )
+    }
+}
+
+/**
+ * Legacy alias for `LiquidProgressIndicator(style = LiquidProgressIndicatorStyle.Linear, ...)`.
+ */
+@Deprecated(
+    message = "Use LiquidProgressIndicator(style = LiquidProgressIndicatorStyle.Linear, ...) instead.",
+    replaceWith = ReplaceWith(
+        "LiquidProgressIndicator(modifier = modifier, style = LiquidProgressIndicatorStyle.Linear, progress = progress, height = height, trackColor = trackColor, progressColor = progressColor, backdrop = backdrop)",
+        "com.anto426.liquidmonet.components.feedback.progressbar.LiquidProgressIndicator",
+        "com.anto426.liquidmonet.components.feedback.progressbar.LiquidProgressIndicatorStyle",
+    ),
+)
+@Composable
 fun LiquidLinearProgressIndicator(
+    modifier: Modifier = Modifier,
+    progress: Float? = null,
+    height: Dp = 8.dp,
+    trackColor: Color? = null,
+    progressColor: Color? = null,
+    backdrop: Backdrop = emptyBackdrop(),
+) {
+    LiquidLinearProgressIndicatorImpl(
+        modifier = modifier,
+        progress = progress,
+        height = height,
+        trackColor = trackColor,
+        progressColor = progressColor,
+        backdrop = backdrop,
+    )
+}
+
+@Composable
+internal fun LiquidLinearProgressIndicatorImpl(
     modifier: Modifier = Modifier,
     progress: Float? = null,
     height: Dp = 8.dp,

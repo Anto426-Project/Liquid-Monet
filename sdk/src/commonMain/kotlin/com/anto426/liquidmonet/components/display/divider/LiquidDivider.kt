@@ -16,69 +16,102 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.anto426.liquidmonet.components.internal.LiquidInputNormalization
 
+/** Orientation for [LiquidDivider]. */
+enum class LiquidDividerOrientation {
+    Horizontal,
+    Vertical,
+}
+
 @Composable
 private fun defaultLiquidDividerColor(): Color {
     val colorScheme = MaterialTheme.colorScheme
     val isLight = colorScheme.surface.luminance() > 0.5f
-    return colorScheme.onSurface.copy(alpha = if (isLight) 0.10f else 0.12f)
+    return colorScheme.onSurface.copy(alpha = if (isLight) 0.08f else 0.12f)
 }
 
-/** LiquidHorizontalDivider - Subtle Liquid Glass Divider Line with Specular Gradient. */
+/**
+ * Canonical subtle Liquid Glass hairline divider with tapered specular gradient, supporting both
+ * [LiquidDividerOrientation.Horizontal] and [LiquidDividerOrientation.Vertical].
+ */
+@Composable
+fun LiquidDivider(
+    modifier: Modifier = Modifier,
+    orientation: LiquidDividerOrientation = LiquidDividerOrientation.Horizontal,
+    thickness: Dp = 1.dp,
+    color: Color? = null,
+) {
+    LiquidInputNormalization.positive(thickness, "LiquidDivider thickness")
+    val baseColor = color ?: defaultLiquidDividerColor()
+    val colors =
+        listOf(
+            baseColor.copy(alpha = 0f),
+            baseColor,
+            baseColor,
+            baseColor.copy(alpha = 0f),
+        )
+
+    when (orientation) {
+        LiquidDividerOrientation.Horizontal ->
+            Box(
+                modifier =
+                    modifier
+                        .fillMaxWidth()
+                        .height(thickness)
+                        .background(brush = Brush.horizontalGradient(colors = colors))
+            )
+        LiquidDividerOrientation.Vertical ->
+            Box(
+                modifier =
+                    modifier
+                        .fillMaxHeight()
+                        .width(thickness)
+                        .background(brush = Brush.verticalGradient(colors = colors))
+            )
+    }
+}
+
+/** Legacy alias for `LiquidDivider(orientation = LiquidDividerOrientation.Horizontal, ...)`. */
+@Deprecated(
+    message = "Use LiquidDivider(orientation = LiquidDividerOrientation.Horizontal, ...) instead.",
+    replaceWith = ReplaceWith(
+        "LiquidDivider(modifier = modifier, orientation = LiquidDividerOrientation.Horizontal, thickness = thickness, color = color)",
+        "com.anto426.liquidmonet.components.display.divider.LiquidDivider",
+        "com.anto426.liquidmonet.components.display.divider.LiquidDividerOrientation",
+    ),
+)
 @Composable
 fun LiquidHorizontalDivider(
     modifier: Modifier = Modifier,
     thickness: Dp = 1.dp,
     color: Color? = null,
 ) {
-    LiquidInputNormalization.positive(thickness, "LiquidHorizontalDivider thickness")
-    val baseColor = color ?: defaultLiquidDividerColor()
-
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .height(thickness)
-                .background(
-                    brush =
-                        Brush.horizontalGradient(
-                            colors =
-                                listOf(
-                                    baseColor.copy(alpha = 0f),
-                                    baseColor,
-                                    baseColor,
-                                    baseColor.copy(alpha = 0f),
-                                )
-                        )
-                )
+    LiquidDivider(
+        modifier = modifier,
+        orientation = LiquidDividerOrientation.Horizontal,
+        thickness = thickness,
+        color = color,
     )
 }
 
-/** LiquidVerticalDivider - Vertical variation of liquid glass divider. */
+/** Legacy alias for `LiquidDivider(orientation = LiquidDividerOrientation.Vertical, ...)`. */
+@Deprecated(
+    message = "Use LiquidDivider(orientation = LiquidDividerOrientation.Vertical, ...) instead.",
+    replaceWith = ReplaceWith(
+        "LiquidDivider(modifier = modifier, orientation = LiquidDividerOrientation.Vertical, thickness = thickness, color = color)",
+        "com.anto426.liquidmonet.components.display.divider.LiquidDivider",
+        "com.anto426.liquidmonet.components.display.divider.LiquidDividerOrientation",
+    ),
+)
 @Composable
 fun LiquidVerticalDivider(
     modifier: Modifier = Modifier,
     thickness: Dp = 1.dp,
     color: Color? = null,
 ) {
-    LiquidInputNormalization.positive(thickness, "LiquidVerticalDivider thickness")
-    val baseColor = color ?: defaultLiquidDividerColor()
-
-    Box(
-        modifier =
-            modifier
-                .fillMaxHeight()
-                .width(thickness)
-                .background(
-                    brush =
-                        Brush.verticalGradient(
-                            colors =
-                                listOf(
-                                    baseColor.copy(alpha = 0f),
-                                    baseColor,
-                                    baseColor,
-                                    baseColor.copy(alpha = 0f),
-                                )
-                        )
-                )
+    LiquidDivider(
+        modifier = modifier,
+        orientation = LiquidDividerOrientation.Vertical,
+        thickness = thickness,
+        color = color,
     )
 }

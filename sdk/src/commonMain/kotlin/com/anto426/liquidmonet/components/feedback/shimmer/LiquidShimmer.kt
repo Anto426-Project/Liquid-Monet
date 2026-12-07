@@ -1,11 +1,20 @@
 ﻿package com.anto426.liquidmonet.components.feedback.shimmer
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
@@ -19,6 +28,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.anto426.liquidmonet.components.feedback.shimmer.motion.LiquidShimmerMotion
 import com.anto426.liquidmonet.glass.LiquidGlassRole
+import com.anto426.liquidmonet.glass.emptyLiquidGlassBackdrop
 import com.anto426.liquidmonet.glass.liquidGlass
 import com.anto426.liquidmonet.glass.resolveLiquidGlassBackdrop
 import com.anto426.liquidmonet.glass.runtime.LocalLiquidGlassPerformance
@@ -27,11 +37,200 @@ import com.anto426.liquidmonet.motion.rememberLiquidInfiniteTransition
 import com.anto426.liquidmonet.theme.LiquidGlassTheme
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.emptyBackdrop
+import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
 
+/** Built-in skeleton layout presets for [LiquidSkeleton]. */
+enum class LiquidSkeletonPreset {
+    /** Single shimmer placeholder rectangle/capsule (equivalent to [LiquidShimmerBox]). */
+    Box,
+
+    /** List row placeholder with optional circular avatar and trailing pill. */
+    ListItem,
+
+    /** Media + text glass card placeholder. */
+    Card,
+
+    /** Multi-column KPI bento grid placeholder. */
+    BentoGrid,
+
+    /** Centered profile header placeholder. */
+    ProfileHeader,
+}
+
 /**
- * LiquidShimmerBox - Organic Liquid Glass Skeleton Placeholder with Size-Proportional Sweeping
- * Optical Caustic Wave.
+ * Canonical Liquid Glass skeleton placeholder supporting single shapes ([LiquidSkeletonPreset.Box])
+ * and ready-made structural presets ([LiquidSkeletonPreset.ListItem], [LiquidSkeletonPreset.Card],
+ * [LiquidSkeletonPreset.BentoGrid], [LiquidSkeletonPreset.ProfileHeader]).
+ */
+@Composable
+fun LiquidSkeleton(
+    modifier: Modifier = Modifier,
+    preset: LiquidSkeletonPreset = LiquidSkeletonPreset.Box,
+    shape: Shape = RoundedRectangle(16.dp),
+    tint: Color = Color.Unspecified,
+    showAvatar: Boolean = true,
+    showTrailing: Boolean = false,
+    showMedia: Boolean = true,
+    lineCount: Int = 2,
+    columns: Int = 2,
+    tileCount: Int = 4,
+    backdrop: Backdrop = emptyLiquidGlassBackdrop(),
+) {
+    val effectiveBackdrop = resolveLiquidGlassBackdrop(backdrop)
+    when (preset) {
+        LiquidSkeletonPreset.Box -> {
+            LiquidShimmerBox(
+                modifier = modifier,
+                shape = shape,
+                backdrop = effectiveBackdrop,
+                tint = tint,
+            )
+        }
+
+        LiquidSkeletonPreset.ListItem -> {
+            Row(
+                modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (showAvatar) {
+                    LiquidShimmerBox(
+                        modifier = Modifier.size(44.dp),
+                        shape = CircleShape,
+                        backdrop = effectiveBackdrop,
+                        tint = tint,
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    LiquidShimmerBox(
+                        modifier = Modifier.fillMaxWidth(0.68f).height(14.dp),
+                        shape = Capsule(),
+                        backdrop = effectiveBackdrop,
+                        tint = tint,
+                    )
+                    LiquidShimmerBox(
+                        modifier = Modifier.fillMaxWidth(0.45f).height(11.dp),
+                        shape = Capsule(),
+                        backdrop = effectiveBackdrop,
+                        tint = tint,
+                    )
+                }
+                if (showTrailing) {
+                    LiquidShimmerBox(
+                        modifier = Modifier.size(width = 48.dp, height = 24.dp),
+                        shape = Capsule(),
+                        backdrop = effectiveBackdrop,
+                        tint = tint,
+                    )
+                }
+            }
+        }
+
+        LiquidSkeletonPreset.Card -> {
+            val cardShape = remember { RoundedRectangle(24.dp) }
+            Column(
+                modifier =
+                    modifier
+                        .fillMaxWidth()
+                        .liquidGlass(
+                            backdrop = effectiveBackdrop,
+                            shape = cardShape,
+                            role = LiquidGlassRole.Surface,
+                        )
+                        .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (showMedia) {
+                    LiquidShimmerBox(
+                        modifier = Modifier.fillMaxWidth().height(124.dp),
+                        shape = RoundedRectangle(16.dp),
+                        backdrop = effectiveBackdrop,
+                        tint = tint,
+                    )
+                }
+                LiquidShimmerBox(
+                    modifier = Modifier.fillMaxWidth(0.60f).height(16.dp),
+                    shape = Capsule(),
+                    backdrop = effectiveBackdrop,
+                    tint = tint,
+                )
+                repeat(lineCount.coerceIn(1, 5)) { idx ->
+                    LiquidShimmerBox(
+                        modifier =
+                            Modifier.fillMaxWidth(if (idx == lineCount - 1) 0.52f else 0.92f).height(12.dp),
+                        shape = Capsule(),
+                        backdrop = effectiveBackdrop,
+                        tint = tint,
+                    )
+                }
+            }
+        }
+
+        LiquidSkeletonPreset.BentoGrid -> {
+            val safeCols = columns.coerceIn(1, 4)
+            val safeTiles = tileCount.coerceAtLeast(1)
+            val rows = (safeTiles + safeCols - 1) / safeCols
+            Column(
+                modifier = modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                for (r in 0 until rows) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        for (c in 0 until safeCols) {
+                            val idx = r * safeCols + c
+                            if (idx < safeTiles) {
+                                LiquidShimmerBox(
+                                    modifier = Modifier.weight(1f).height(88.dp),
+                                    shape = RoundedRectangle(20.dp),
+                                    backdrop = effectiveBackdrop,
+                                    tint = tint,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        LiquidSkeletonPreset.ProfileHeader -> {
+            Column(
+                modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                LiquidShimmerBox(
+                    modifier = Modifier.size(72.dp),
+                    shape = CircleShape,
+                    backdrop = effectiveBackdrop,
+                    tint = tint,
+                )
+                LiquidShimmerBox(
+                    modifier = Modifier.fillMaxWidth(0.45f).height(16.dp),
+                    shape = Capsule(),
+                    backdrop = effectiveBackdrop,
+                    tint = tint,
+                )
+                LiquidShimmerBox(
+                    modifier = Modifier.fillMaxWidth(0.65f).height(12.dp),
+                    shape = Capsule(),
+                    backdrop = effectiveBackdrop,
+                    tint = tint,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * LiquidShimmerBox - Organic Liquid Glass Skeleton Placeholder Primitive with Size-Proportional
+ * Sweeping Optical Caustic Wave.
  */
 @Composable
 fun LiquidShimmerBox(
@@ -99,8 +298,6 @@ fun LiquidShimmerBox(
                             endY = size.height.coerceAtLeast(1f),
                         )
                     onDrawBehind {
-                        // Observe animation only in draw phase so skeletons never recompose or
-                        // rebuild their glass modifier on every frame.
                         drawRect(color = baseFill)
 
                         val startX = -bandWidth + (size.width + bandWidth * 2f) * translateAnim

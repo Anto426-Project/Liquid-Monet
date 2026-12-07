@@ -18,8 +18,8 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.anto426.liquidmonet.components.feedback.progressbar.LiquidCircularProgressIndicator
-import com.anto426.liquidmonet.components.feedback.progressbar.LiquidLinearProgressIndicator
+import com.anto426.liquidmonet.components.feedback.progressbar.LiquidProgressIndicator
+import com.anto426.liquidmonet.components.feedback.progressbar.LiquidProgressIndicatorStyle
 import com.anto426.liquidmonet.components.feedback.shimmer.LiquidShimmerBox
 import com.anto426.liquidmonet.glass.LiquidGlassRole
 import com.anto426.liquidmonet.glass.liquidGlass
@@ -113,7 +113,8 @@ fun LiquidLoading(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    LiquidCircularProgressIndicator(
+                    LiquidProgressIndicator(
+                        style = LiquidProgressIndicatorStyle.Circular,
                         progress = progress,
                         modifier = Modifier.size(indicatorSize),
                         indicatorSize = indicatorSize,
@@ -133,7 +134,8 @@ fun LiquidLoading(
                     )
                 }
             } else {
-                LiquidCircularProgressIndicator(
+                LiquidProgressIndicator(
+                    style = LiquidProgressIndicatorStyle.Circular,
                     progress = progress,
                     modifier = modifier.size(indicatorSize),
                     indicatorSize = indicatorSize,
@@ -160,7 +162,8 @@ fun LiquidLoading(
                         modifier = Modifier.padding(bottom = 6.dp),
                     )
                 }
-                LiquidLinearProgressIndicator(
+                LiquidProgressIndicator(
+                    style = LiquidProgressIndicatorStyle.Linear,
                     progress = progress,
                     height = heightDp,
                     progressColor = explicitProgressColor,

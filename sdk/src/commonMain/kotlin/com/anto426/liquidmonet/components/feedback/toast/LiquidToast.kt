@@ -177,29 +177,29 @@ fun LiquidToast(
                     LiquidGlassQualityTier.BALANCED -> {
                         val base =
                             if (isLightSurface) {
-                                blend(colorScheme.surface, accentColor, 0.14f)
+                                blend(Color.White, accentColor, 0.06f)
                             } else {
                                 blend(colorScheme.surfaceContainerHigh, accentColor, 0.18f)
                             }
-                        base.copy(alpha = if (isLightSurface) 0.44f else 0.50f)
+                        base.copy(alpha = if (isLightSurface) 0.76f else 0.50f)
                     }
                     LiquidGlassQualityTier.HIGH -> {
                         val base =
                             if (isLightSurface) {
-                                blend(colorScheme.surface, accentColor, 0.12f)
+                                blend(Color.White, accentColor, 0.05f)
                             } else {
                                 blend(colorScheme.surfaceContainer, accentColor, 0.16f)
                             }
-                        base.copy(alpha = if (isLightSurface) 0.24f else 0.28f)
+                        base.copy(alpha = if (isLightSurface) 0.68f else 0.28f)
                     }
                     LiquidGlassQualityTier.ULTRA -> {
                         val base =
                             if (isLightSurface) {
-                                blend(colorScheme.surface, accentColor, 0.10f)
+                                blend(Color.White, accentColor, 0.04f)
                             } else {
                                 blend(colorScheme.surfaceContainer, accentColor, 0.14f)
                             }
-                        base.copy(alpha = if (isLightSurface) 0.16f else 0.20f)
+                        base.copy(alpha = if (isLightSurface) 0.62f else 0.20f)
                     }
                 }
             }

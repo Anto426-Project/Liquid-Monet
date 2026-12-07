@@ -1,7 +1,7 @@
-﻿package com.anto426.liquidmonet.components.feedback.progressbar
+package com.anto426.liquidmonet.components.feedback.progressbar
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -33,12 +33,41 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 /**
- * LiquidCircularProgressIndicator - Organic Refractive Liquid Glass Circular Progress Indicator.
- * Features a clean recessed glass ring without outer container artifacts, a rotating comet-tail
- * Monet sweep gradient, subtle optical aura, and a luminous leading meniscus droplet.
+ * Legacy alias for `LiquidProgressIndicator(style = LiquidProgressIndicatorStyle.Circular, ...)`.
  */
+@Deprecated(
+    message = "Use LiquidProgressIndicator(style = LiquidProgressIndicatorStyle.Circular, ...) instead.",
+    replaceWith = ReplaceWith(
+        "LiquidProgressIndicator(modifier = modifier, style = LiquidProgressIndicatorStyle.Circular, progress = progress, indicatorSize = indicatorSize, strokeWidth = strokeWidth, trackColor = trackColor, progressColor = color ?: progressColor, backdrop = backdrop)",
+        "com.anto426.liquidmonet.components.feedback.progressbar.LiquidProgressIndicator",
+        "com.anto426.liquidmonet.components.feedback.progressbar.LiquidProgressIndicatorStyle",
+    ),
+)
 @Composable
 fun LiquidCircularProgressIndicator(
+    modifier: Modifier = Modifier,
+    progress: Float? = null,
+    indicatorSize: Dp = 40.dp,
+    strokeWidth: Dp = 4.dp,
+    trackColor: Color? = null,
+    progressColor: Color? = null,
+    color: Color? = null,
+    backdrop: Backdrop = emptyBackdrop(),
+) {
+    LiquidCircularProgressIndicatorImpl(
+        modifier = modifier,
+        progress = progress,
+        indicatorSize = indicatorSize,
+        strokeWidth = strokeWidth,
+        trackColor = trackColor,
+        progressColor = progressColor,
+        color = color,
+        backdrop = backdrop,
+    )
+}
+
+@Composable
+internal fun LiquidCircularProgressIndicatorImpl(
     modifier: Modifier = Modifier,
     progress: Float? = null,
     indicatorSize: Dp = 40.dp,
@@ -117,11 +146,7 @@ fun LiquidCircularProgressIndicator(
             )
 
         Canvas(
-            modifier =
-                semanticsModifier.defaultMinSize(
-                    minWidth = indicatorSize,
-                    minHeight = indicatorSize,
-                )
+            modifier = semanticsModifier.size(indicatorSize)
         ) {
             val strokePx = strokeWidth.toPx().coerceAtMost(size.minDimension * 0.45f)
             val arcDiameter = (size.minDimension - strokePx).coerceAtLeast(1f)
@@ -180,11 +205,7 @@ fun LiquidCircularProgressIndicator(
         }
     } else {
         Canvas(
-            modifier =
-                semanticsModifier.defaultMinSize(
-                    minWidth = indicatorSize,
-                    minHeight = indicatorSize,
-                )
+            modifier = semanticsModifier.size(indicatorSize)
         ) {
             val strokePx = strokeWidth.toPx().coerceAtMost(size.minDimension * 0.45f)
             val arcDiameter = (size.minDimension - strokePx).coerceAtLeast(1f)

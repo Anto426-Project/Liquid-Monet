@@ -1,16 +1,30 @@
 ﻿package com.anto426.liquidmonet.components.display.swipetodismiss
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -29,6 +43,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
@@ -36,8 +52,11 @@ import androidx.compose.ui.util.lerp
 import com.anto426.liquidmonet.components.display.swipetodismiss.motion.LiquidSwipeToDismissMotion
 import com.anto426.liquidmonet.components.internal.LiquidHapticCue
 import com.anto426.liquidmonet.components.internal.LiquidInputNormalization
+import com.anto426.liquidmonet.components.internal.liquidControlInteractive
 import com.anto426.liquidmonet.components.internal.performLiquidHaptic
+import com.anto426.liquidmonet.components.internal.rememberLiquidControlHighlight
 import com.anto426.liquidmonet.glass.LiquidGlassContainerMode
+import com.anto426.liquidmonet.glass.LiquidGlassLegibility
 import com.anto426.liquidmonet.glass.LiquidGlassRole
 import com.anto426.liquidmonet.glass.LocalLiquidGlassContainerMode
 import com.anto426.liquidmonet.glass.liquidGlass
@@ -45,19 +64,64 @@ import com.anto426.liquidmonet.glass.overlay.LocalLiquidGlassContentBackdrop
 import com.anto426.liquidmonet.glass.resolveLiquidGlassBackdrop
 import com.anto426.liquidmonet.glass.runtime.LocalLiquidGlassPerformance
 import com.anto426.liquidmonet.icons.LiquidIcons
+import com.anto426.liquidmonet.motion.LiquidDragMotion
+import com.anto426.liquidmonet.motion.animateLiquidFloat
+import com.anto426.liquidmonet.theme.LiquidGlassDefaults
 import com.anto426.liquidmonet.theme.LiquidGlassTheme
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.emptyBackdrop
 import com.kyant.shapes.Capsule
 import com.kyant.shapes.RoundedRectangle
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 /**
- * LiquidSwipeToDismissBox - Optical Liquid Glass Swipe-to-Action Container. Tracks the finger
- * directly with bounded resistance and the shared navigation return spring.
+ * Legacy alias for the single-action swipe overload of [LiquidSwipeBox].
  */
+@Deprecated(
+    message = "Use LiquidSwipeBox instead.",
+    replaceWith = ReplaceWith(
+        "LiquidSwipeBox(modifier, onDismissLeft, onDismissRight, leftActionIcon, leftActionColor, rightActionIcon, rightActionColor, threshold, maxDrag, shape, backdrop, content)",
+        "com.anto426.liquidmonet.components.display.swipetodismiss.LiquidSwipeBox",
+    ),
+)
 @Composable
 fun LiquidSwipeToDismissBox(
+    modifier: Modifier = Modifier,
+    onDismissLeft: (() -> Unit)? = null,
+    onDismissRight: (() -> Unit)? = null,
+    leftActionIcon: ImageVector = LiquidIcons.Star,
+    leftActionColor: Color = MaterialTheme.colorScheme.primary,
+    rightActionIcon: ImageVector = LiquidIcons.Delete,
+    rightActionColor: Color = Color.Unspecified,
+    threshold: Dp = 95.dp,
+    maxDrag: Dp = 150.dp,
+    shape: Shape = RoundedRectangle(20.dp),
+    backdrop: Backdrop = emptyBackdrop(),
+    content: @Composable () -> Unit,
+) {
+    LiquidSwipeBox(
+        modifier = modifier,
+        onDismissLeft = onDismissLeft,
+        onDismissRight = onDismissRight,
+        leftActionIcon = leftActionIcon,
+        leftActionColor = leftActionColor,
+        rightActionIcon = rightActionIcon,
+        rightActionColor = rightActionColor,
+        threshold = threshold,
+        maxDrag = maxDrag,
+        shape = shape,
+        backdrop = backdrop,
+        content = content,
+    )
+}
+
+/**
+ * LiquidSwipeBox - Optical Liquid Glass Swipe-to-Action Container (single-action viscous dismiss).
+ * Tracks the finger directly with bounded resistance and the shared navigation return spring.
+ */
+@Composable
+fun LiquidSwipeBox(
     modifier: Modifier = Modifier,
     onDismissLeft: (() -> Unit)? = null, // Swiping left reveals right action (e.g. Delete)
     onDismissRight: (() -> Unit)? = null, // Swiping right reveals left action (e.g. Favorite)
@@ -335,6 +399,15 @@ fun LiquidSwipeToDismissBox(
                     )
                 val podAlpha = lerp(0.35f, 1f, (dragFraction / 0.35f).fastCoerceIn(0f, 1f))
 
+                val podContainerColor =
+                    if (isPastThreshold) actionColor.copy(alpha = 0.92f)
+                    else actionColor.copy(alpha = 0.35f)
+                val podIconTint =
+                    LiquidGlassDefaults.contentColorFor(
+                        containerColor = podContainerColor,
+                        colorScheme = MaterialTheme.colorScheme,
+                    )
+
                 Box(
                     modifier =
                         Modifier.size(52.dp)
@@ -359,16 +432,14 @@ fun LiquidSwipeToDismissBox(
                                 backdrop = effectiveBackdrop,
                                 shape = Capsule(),
                                 role = LiquidGlassRole.Control,
-                                containerColor =
-                                    if (isPastThreshold) actionColor.copy(alpha = 0.92f)
-                                    else actionColor.copy(alpha = 0.35f),
+                                containerColor = podContainerColor,
                             ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = actionIcon,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = podIconTint,
                         modifier =
                             Modifier.size(26.dp).graphicsLayer {
                                 rotationZ =
@@ -405,6 +476,308 @@ fun LiquidSwipeToDismissBox(
             ) {
                 content()
             }
+        }
+    }
+}
+
+/** Action descriptor revealed by [LiquidSwipeActionsBox] on either the start or end side. */
+@Immutable
+data class LiquidSwipeAction(
+    val icon: ImageVector,
+    val label: String? = null,
+    val containerColor: Color = Color.Unspecified,
+    val contentColor: Color = Color.Unspecified,
+    val onClick: () -> Unit,
+)
+
+/** Resting snap position for [LiquidSwipeActionsBox]. */
+enum class LiquidSwipeTrayState {
+    Closed,
+    StartOpen,
+    EndOpen,
+}
+
+/** Clamps a horizontal drag offset to the available start/end action trays with elastic overscroll. */
+fun clampLiquidSwipeOffset(
+    rawOffsetPx: Float,
+    startTrayWidthPx: Float,
+    endTrayWidthPx: Float,
+    overscrollResistance: Float = 0.25f,
+): Float {
+    val resistance = overscrollResistance.coerceIn(0f, 1f)
+    val maxPositive = startTrayWidthPx.coerceAtLeast(0f)
+    val maxNegative = -endTrayWidthPx.coerceAtLeast(0f)
+    return when {
+        rawOffsetPx > maxPositive ->
+            if (maxPositive == 0f) 0f else maxPositive + (rawOffsetPx - maxPositive) * resistance
+        rawOffsetPx < maxNegative ->
+            if (maxNegative == 0f) 0f else maxNegative + (rawOffsetPx - maxNegative) * resistance
+        else -> rawOffsetPx
+    }
+}
+
+/** Resolves the resting [LiquidSwipeTrayState] after a horizontal drag or fling ends. */
+fun resolveLiquidSwipeActionsSettle(
+    currentOffsetPx: Float,
+    velocityPx: Float,
+    startTrayWidthPx: Float,
+    endTrayWidthPx: Float,
+    flingVelocityThresholdPx: Float = 600f,
+): LiquidSwipeTrayState {
+    if (startTrayWidthPx > 0f && velocityPx > flingVelocityThresholdPx && currentOffsetPx > 0f) {
+        return LiquidSwipeTrayState.StartOpen
+    }
+    if (endTrayWidthPx > 0f && velocityPx < -flingVelocityThresholdPx && currentOffsetPx < 0f) {
+        return LiquidSwipeTrayState.EndOpen
+    }
+    if (startTrayWidthPx > 0f && currentOffsetPx >= startTrayWidthPx * 0.45f) {
+        return LiquidSwipeTrayState.StartOpen
+    }
+    if (endTrayWidthPx > 0f && currentOffsetPx <= -endTrayWidthPx * 0.45f) {
+        return LiquidSwipeTrayState.EndOpen
+    }
+    return LiquidSwipeTrayState.Closed
+}
+
+/**
+ * Multi-action tray overload of [LiquidSwipeBox] that reveals spring-snapped start and/or end
+ * glass action trays (e.g., Pin, Archive, Delete) while keeping the foreground card interactive.
+ */
+@Composable
+fun LiquidSwipeBox(
+    startActions: List<LiquidSwipeAction> = emptyList(),
+    endActions: List<LiquidSwipeAction> = emptyList(),
+    modifier: Modifier = Modifier,
+    actionWidth: Dp = 74.dp,
+    autoCloseOnAction: Boolean = true,
+    shape: Shape = RoundedRectangle(20.dp),
+    backdrop: Backdrop = emptyBackdrop(),
+    content: @Composable () -> Unit,
+) {
+    LiquidInputNormalization.positive(actionWidth, "LiquidSwipeActionsBox actionWidth")
+    val effectiveBackdrop = resolveLiquidGlassBackdrop(backdrop)
+    val performance = LocalLiquidGlassPerformance.current
+    val density = LocalDensity.current
+    val hapticFeedback = LocalHapticFeedback.current
+    val colorScheme = MaterialTheme.colorScheme
+    val coroutineScope = rememberCoroutineScope()
+
+    val itemSpacing = 6.dp
+    val trayPadding = 6.dp
+    val startTrayWidthDp =
+        if (startActions.isEmpty()) 0.dp
+        else actionWidth * startActions.size + itemSpacing * (startActions.size - 1) + trayPadding * 2
+    val endTrayWidthDp =
+        if (endActions.isEmpty()) 0.dp
+        else actionWidth * endActions.size + itemSpacing * (endActions.size - 1) + trayPadding * 2
+
+    val startTrayWidthPx = with(density) { startTrayWidthDp.toPx() }
+    val endTrayWidthPx = with(density) { endTrayWidthDp.toPx() }
+    val flingThresholdPx = with(density) { 450.dp.toPx() }
+
+    var offsetPx by remember { mutableFloatStateOf(0f) }
+    var trayState by remember { mutableStateOf(LiquidSwipeTrayState.Closed) }
+
+    fun animateTo(targetState: LiquidSwipeTrayState) {
+        trayState = targetState
+        val targetOffset =
+            when (targetState) {
+                LiquidSwipeTrayState.Closed -> 0f
+                LiquidSwipeTrayState.StartOpen -> startTrayWidthPx
+                LiquidSwipeTrayState.EndOpen -> -endTrayWidthPx
+            }
+        coroutineScope.launch {
+            animateLiquidFloat(
+                initialValue = offsetPx,
+                targetValue = targetOffset,
+                animationSpec = LiquidDragMotion.panelReturn(performance),
+            ) { value, _ ->
+                offsetPx = value
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier.fillMaxWidth().clip(shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Start tray (revealed when swiping right)
+        if (startActions.isNotEmpty() && offsetPx > 1f) {
+            val revealProgress = (offsetPx / startTrayWidthPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
+            Row(
+                modifier =
+                    Modifier.matchParentSize()
+                        .padding(horizontal = trayPadding, vertical = 4.dp)
+                        .graphicsLayer { alpha = (revealProgress * 1.4f).coerceIn(0f, 1f) },
+                horizontalArrangement = Arrangement.spacedBy(itemSpacing, Alignment.Start),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                startActions.forEach { action ->
+                    SwipeActionPill(
+                        action = action,
+                        width = actionWidth,
+                        revealProgress = revealProgress,
+                        backdrop = effectiveBackdrop,
+                        defaultContainerColor = colorScheme.primary,
+                        onInvoke = {
+                            hapticFeedback.performLiquidHaptic(LiquidHapticCue.Action)
+                            action.onClick()
+                            if (autoCloseOnAction) animateTo(LiquidSwipeTrayState.Closed)
+                        },
+                    )
+                }
+            }
+        }
+
+        // End tray (revealed when swiping left)
+        if (endActions.isNotEmpty() && offsetPx < -1f) {
+            val revealProgress = (abs(offsetPx) / endTrayWidthPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
+            Row(
+                modifier =
+                    Modifier.matchParentSize()
+                        .padding(horizontal = trayPadding, vertical = 4.dp)
+                        .graphicsLayer { alpha = (revealProgress * 1.4f).coerceIn(0f, 1f) },
+                horizontalArrangement = Arrangement.spacedBy(itemSpacing, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                endActions.forEach { action ->
+                    SwipeActionPill(
+                        action = action,
+                        width = actionWidth,
+                        revealProgress = revealProgress,
+                        backdrop = effectiveBackdrop,
+                        defaultContainerColor = LiquidGlassTheme.colors.error,
+                        onInvoke = {
+                            hapticFeedback.performLiquidHaptic(LiquidHapticCue.Action)
+                            action.onClick()
+                            if (autoCloseOnAction) animateTo(LiquidSwipeTrayState.Closed)
+                        },
+                    )
+                }
+            }
+        }
+
+        // Foreground surface (Isolated + Frosted so swiped action pills never bleed through the card)
+        CompositionLocalProvider(
+            LocalLiquidGlassContainerMode provides LiquidGlassContainerMode.Layered,
+        ) {
+            Box(
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .graphicsLayer { translationX = offsetPx }
+                        .draggable(
+                            orientation = Orientation.Horizontal,
+                            enabled = startActions.isNotEmpty() || endActions.isNotEmpty(),
+                            state =
+                                rememberDraggableState { delta ->
+                                    offsetPx =
+                                        clampLiquidSwipeOffset(
+                                            rawOffsetPx = offsetPx + delta,
+                                            startTrayWidthPx = startTrayWidthPx,
+                                            endTrayWidthPx = endTrayWidthPx,
+                                        )
+                                },
+                            onDragStopped = { velocity ->
+                                val nextState =
+                                    resolveLiquidSwipeActionsSettle(
+                                        currentOffsetPx = offsetPx,
+                                        velocityPx = velocity,
+                                        startTrayWidthPx = startTrayWidthPx,
+                                        endTrayWidthPx = endTrayWidthPx,
+                                        flingVelocityThresholdPx = flingThresholdPx,
+                                    )
+                                if (nextState != trayState && nextState != LiquidSwipeTrayState.Closed) {
+                                    hapticFeedback.performLiquidHaptic(LiquidHapticCue.Threshold)
+                                }
+                                animateTo(nextState)
+                            },
+                        )
+                        .then(
+                            if (trayState != LiquidSwipeTrayState.Closed) {
+                                Modifier.clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = { animateTo(LiquidSwipeTrayState.Closed) },
+                                )
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .liquidGlass(
+                            backdrop = effectiveBackdrop,
+                            shape = shape,
+                            role = LiquidGlassRole.Surface,
+                            legibility = LiquidGlassLegibility.Frosted,
+                        )
+            ) {
+                CompositionLocalProvider(
+                    LocalLiquidGlassContentBackdrop provides effectiveBackdrop,
+                    LocalLiquidGlassContainerMode provides LiquidGlassContainerMode.Shared,
+                ) {
+                    content()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SwipeActionPill(
+    action: LiquidSwipeAction,
+    width: Dp,
+    revealProgress: Float,
+    backdrop: Backdrop,
+    defaultContainerColor: Color,
+    onInvoke: () -> Unit,
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val interactiveHighlight = rememberLiquidControlHighlight()
+    val containerColor =
+        if (action.containerColor.isSpecified) action.containerColor else defaultContainerColor
+    val contentColor =
+        if (action.contentColor.isSpecified) {
+            action.contentColor
+        } else {
+            LiquidGlassDefaults.contentColorFor(containerColor, colorScheme)
+        }
+    val pillShape = remember { RoundedRectangle(16.dp) }
+
+    Column(
+        modifier =
+            Modifier.width(width)
+                .fillMaxHeight()
+                .graphicsLayer {
+                    val scale = lerp(0.84f, 1f, revealProgress)
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .liquidControlInteractive(
+                    enabled = true,
+                    interactiveHighlight = interactiveHighlight,
+                    backdrop = backdrop,
+                    shape = pillShape,
+                    containerColor = containerColor.copy(alpha = 0.88f),
+                    onClick = onInvoke,
+                )
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+    ) {
+        Icon(
+            imageVector = action.icon,
+            contentDescription = action.label,
+            tint = contentColor,
+            modifier = Modifier.size(20.dp),
+        )
+        if (!action.label.isNullOrBlank()) {
+            Text(
+                text = action.label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
