@@ -56,15 +56,15 @@ internal class LiquidGlassDiagnosticsMonitor(
             ContextCompat.registerReceiver(context, receiver,
                 IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
         }.isSuccess
-        runCatching { thermal?.start { trySend(Unit) } }
+        try { thermal?.start { trySend(Unit) } } catch (_: Throwable) {}
         val requested = launch { refreshes.collect { trySend(Unit) } }
         // Callback ownership ends with collection, including cancellation during theme disposal.
         trySend(Unit)
         awaitClose {
             requested.cancel()
-            runCatching { thermal?.close() }
-            if (receiverRegistered) runCatching { context.unregisterReceiver(receiver) }
-            if (componentsRegistered) runCatching { context.unregisterComponentCallbacks(callbacks) }
+            try { thermal?.close() } catch (_: Throwable) {}
+            if (receiverRegistered) try { context.unregisterReceiver(receiver) } catch (_: Throwable) {}
+            if (componentsRegistered) try { context.unregisterComponentCallbacks(callbacks) } catch (_: Throwable) {}
         }
     }.conflate().mapNotNull {
         try {

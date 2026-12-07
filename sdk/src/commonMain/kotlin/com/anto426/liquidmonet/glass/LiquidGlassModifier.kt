@@ -3,32 +3,39 @@ package com.anto426.liquidmonet.glass
 import androidx.compose.foundation.border
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.anto426.liquidmonet.glass.runtime.LiquidGlassPerformanceState
 import com.anto426.liquidmonet.glass.runtime.LiquidGlassPreset
 import com.anto426.liquidmonet.glass.runtime.LiquidGlassQualityTier
 import com.anto426.liquidmonet.glass.runtime.LocalLiquidGlassPerformance
-import com.anto426.liquidmonet.glass.runtime.effectPolicy
-import com.anto426.liquidmonet.glass.runtime.surfacePerformance
 import com.anto426.liquidmonet.theme.monet.blend
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.BackdropEffectScope
 import com.kyant.backdrop.backdrops.LayerBackdrop
-import com.kyant.backdrop.backdrops.emptyBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.adaptiveLegibility
 import com.kyant.backdrop.effects.blur
@@ -53,6 +60,10 @@ fun Modifier.liquidGlass(
     backdropPolicy: LiquidGlassBackdropPolicy = LiquidGlassBackdropPolicy.SceneFirst,
     interactive: Boolean = layerBlock != null,
     legibility: LiquidGlassLegibility = LocalLiquidGlassLegibility.current,
+    appearance: LiquidGlassAppearance = LiquidGlassAppearance.Default,
+    extraEffects: (BackdropEffectScope.() -> Unit)? = null,
+    onDrawBehind: (DrawScope.() -> Unit)? = null,
+    onDrawFront: (DrawScope.() -> Unit)? = null,
 ): Modifier =
     liquidGlass(
         backdrop = backdrop,
@@ -67,6 +78,10 @@ fun Modifier.liquidGlass(
         backdropPolicy = backdropPolicy,
         interactive = interactive,
         legibility = legibility,
+        appearance = appearance,
+        extraEffects = extraEffects,
+        onDrawBehind = onDrawBehind,
+        onDrawFront = onDrawFront,
     )
 
 /** Only LiquidCard selects this treatment. The flag stays local to its optical background. */
@@ -84,16 +99,29 @@ internal fun Modifier.liquidGlass(
     backdropPolicy: LiquidGlassBackdropPolicy = LiquidGlassBackdropPolicy.SceneFirst,
     interactive: Boolean = layerBlock != null,
     legibility: LiquidGlassLegibility = LocalLiquidGlassLegibility.current,
+    appearance: LiquidGlassAppearance = LiquidGlassAppearance.Default,
+    extraEffects: (BackdropEffectScope.() -> Unit)? = null,
+    onDrawBehind: (DrawScope.() -> Unit)? = null,
+    onDrawFront: (DrawScope.() -> Unit)? = null,
 ): Modifier {
     val colorScheme = MaterialTheme.colorScheme
-    val isLightSurface = remember(colorScheme.surface) { colorScheme.surface.luminance() > 0.5f }
+    val containerMode = LocalLiquidGlassContainerMode.current
+    val surface = colorScheme.surface
+    val onSurface = colorScheme.onSurface
+    val primary = colorScheme.primary
 
     // A shared container already paid for backdrop sampling. Descendants retain their exact
-    // shape, semantic tint and press deformation without multiplying blur/refraction passes.
+    // shape, semantic tint and press deformation in a single fast ModifierNodeElement without
+    // multiplying blur/refraction passes, unless independent optics or backdrop export is requested.
     if (
-        LocalLiquidGlassContainerMode.current == LiquidGlassContainerMode.Shared &&
-            backdropPolicy == LiquidGlassBackdropPolicy.SceneFirst
+        containerMode == LiquidGlassContainerMode.Shared &&
+            backdropPolicy == LiquidGlassBackdropPolicy.SceneFirst &&
+            exportedBackdrop == null &&
+            extraEffects == null &&
+            appearance.opticalBudget != LiquidGlassOpticalBudget.Unrestricted &&
+            !appearance.hasOpticalSamplingOverrides
     ) {
+        val isLightSurface = surface.luminance() > 0.5f
         val isEssentialSharedControl =
             (performance.opticalQualityTier ?: performance.qualityTier) ==
                 LiquidGlassQualityTier.MINIMAL &&
@@ -102,221 +130,317 @@ internal fun Modifier.liquidGlass(
         val groupedSurfaceColor =
             when {
                 isEssentialSharedControl ->
-                    remember(
-                        containerColor,
-                        isLightSurface,
-                        colorScheme.surface,
-                        colorScheme.onSurface,
-                        colorScheme.primary,
-                    ) {
-                        resolveEssentialChromeSurfaceColor(
-                            containerColor = containerColor,
-                            role = role,
-                            isLightSurface = isLightSurface,
-                            surface = colorScheme.surface,
-                            onSurface = colorScheme.onSurface,
-                            primary = colorScheme.primary,
-                            sharedControl = true,
-                        )
-                    }
+                    resolveEssentialChromeSurfaceColor(
+                        containerColor = containerColor,
+                        role = role,
+                        isLightSurface = isLightSurface,
+                        surface = surface,
+                        onSurface = onSurface,
+                        primary = primary,
+                        sharedControl = true,
+                    )
                 isNestedCardSurface ->
-                    remember(colorScheme.onSurface, isLightSurface) {
-                        colorScheme.onSurface.copy(alpha = if (isLightSurface) 0.055f else 0.075f)
+                    if (isLightSurface) {
+                        Color.White.copy(alpha = 0.28f)
+                    } else {
+                        onSurface.copy(alpha = 0.075f)
                     }
                 else -> containerColor ?: Color.Transparent
             }
-        val sharedRim =
-            when {
-                isEssentialSharedControl && groupedSurfaceColor.alpha > 0f -> {
-                    val primary = colorScheme.primary
-                    val rimBrush =
-                        remember(isLightSurface, primary) {
-                            val rimTint = blend(Color.White, primary, 0.22f)
-                            Brush.verticalGradient(
-                                listOf(
-                                    rimTint.copy(alpha = if (isLightSurface) 0.36f else 0.20f),
-                                    rimTint.copy(alpha = if (isLightSurface) 0.12f else 0.08f),
-                                )
-                            )
-                        }
-                    Modifier.border(width = 1.dp, brush = rimBrush, shape = shape)
-                }
-                isNestedCardSurface -> {
-                    val onSurface = colorScheme.onSurface
-                    val rimBrush =
-                        remember(isLightSurface, onSurface) {
-                            Brush.verticalGradient(
-                                listOf(
-                                    onSurface.copy(alpha = if (isLightSurface) 0.12f else 0.16f),
-                                    onSurface.copy(alpha = if (isLightSurface) 0.04f else 0.06f),
-                                )
-                            )
-                        }
-                    Modifier.border(width = 0.75.dp, brush = rimBrush, shape = shape)
-                }
-                else -> Modifier
+        val rimWidth: Dp
+        val rimTopColor: Color
+        val rimBottomColor: Color
+        when {
+            isEssentialSharedControl && groupedSurfaceColor.alpha > 0f -> {
+                val rimTint = blend(Color.White, primary, 0.22f)
+                rimWidth = 1.dp
+                rimTopColor = rimTint.copy(alpha = if (isLightSurface) 0.65f else 0.20f)
+                rimBottomColor = rimTint.copy(alpha = if (isLightSurface) 0.22f else 0.08f)
             }
-        val groupedSurface: ContentDrawScope.() -> Unit =
-            remember(groupedSurfaceColor) {
-                {
-                    if (groupedSurfaceColor.alpha > 0f) drawRect(groupedSurfaceColor)
-                    drawContent()
-                }
+            isNestedCardSurface -> {
+                rimWidth = 0.75.dp
+                rimTopColor =
+                    if (isLightSurface) Color.White.copy(alpha = 0.85f)
+                    else onSurface.copy(alpha = 0.16f)
+                rimBottomColor = onSurface.copy(alpha = if (isLightSurface) 0.08f else 0.06f)
             }
+            else -> {
+                rimWidth = 0.dp
+                rimTopColor = Color.Transparent
+                rimBottomColor = Color.Transparent
+            }
+        }
         return this.then(if (layerBlock != null) Modifier.graphicsLayer(layerBlock) else Modifier)
             .clip(shape)
-            .then(sharedRim)
-            .drawWithContent(groupedSurface)
+            .then(
+                LiquidGlassFastDrawElement(
+                    shape = shape,
+                    surfaceColor = groupedSurfaceColor,
+                    ambientMonetTint = Color.Transparent,
+                    rimWidth = rimWidth,
+                    rimTopColor = rimTopColor,
+                    rimBottomColor = rimBottomColor,
+                    onDrawBehind = onDrawBehind,
+                    onDrawFront = onDrawFront,
+                )
+            )
     }
 
     val effectiveBackdrop = resolveLiquidGlassBackdrop(backdrop, policy = backdropPolicy)
-    val style = remember(role) { LiquidGlassStyleManager.resolve(role) }
-    val surfacePerformance = remember(performance, isCardSurface) {
-        performance.surfacePerformance(isCardSurface)
+    val runtimeShaderSupported = isRuntimeShaderSupported()
+
+    // Consolidate all per-element optical resolution and draw lambdas into ONE Slot Table entry
+    // so dense lists of LiquidCards and controls stay lightweight during recomposition.
+    val cache = remember { LiquidGlassModifierCache() }
+    cache.update(
+        shape = shape,
+        role = role,
+        isCardSurface = isCardSurface,
+        containerColor = containerColor,
+        preset = preset,
+        performance = performance,
+        interactive = interactive,
+        legibility = legibility,
+        appearance = appearance,
+        surface = surface,
+        onSurface = onSurface,
+        primary = primary,
+        runtimeShaderSupported = runtimeShaderSupported,
+        extraEffects = extraEffects,
+    )
+
+    val optics = cache.optics
+    if (
+        optics.isEssentialChrome &&
+            !optics.useRefraction &&
+            !optics.useBlur &&
+            exportedBackdrop == null &&
+            extraEffects == null &&
+            onDrawBehind == null &&
+            onDrawFront == null
+    ) {
+        return this.then(if (layerBlock != null) Modifier.graphicsLayer(layerBlock) else Modifier)
+            .clip(shape)
+            .then(
+                LiquidGlassFastDrawElement(
+                    shape = shape,
+                    surfaceColor = cache.surfaceColor,
+                    ambientMonetTint = cache.ambientMonetTint,
+                    rimWidth = cache.essentialRimWidth,
+                    rimTopColor = cache.essentialRimTopColor,
+                    rimBottomColor = cache.essentialRimBottomColor,
+                    onDrawBehind = null,
+                    onDrawFront = null,
+                )
+            )
     }
-    val tokens =
-        remember(preset, style.preset, surfacePerformance) {
-            (preset ?: style.preset).resolve(surfacePerformance)
+
+    val base =
+        if (cache.essentialRimBrush != null) {
+            this.border(width = cache.essentialRimWidth, brush = cache.essentialRimBrush!!, shape = shape)
+        } else {
+            this
         }
-    val liquidStrength = performance.liquidIntensity.coerceIn(0f, 1f)
-    val isEssentialChrome =
-        (surfacePerformance.opticalQualityTier ?: surfacePerformance.qualityTier) ==
-            LiquidGlassQualityTier.MINIMAL &&
-            role != LiquidGlassRole.Surface &&
-            !isCardSurface
-    val legibilitySpec =
-        remember(
-            legibility,
-            role,
-            isLightSurface,
-            colorScheme.surface,
-            colorScheme.primary,
-            liquidStrength,
+    return base.drawBackdrop(
+        backdrop = effectiveBackdrop,
+        shape = cache.shapeBlock,
+        effects = cache.effects,
+        highlight = cache.highlightBlock,
+        shadow = cache.shadowBlock,
+        innerShadow = cache.innerShadowBlock,
+        layerBlock = layerBlock,
+        exportedBackdrop = exportedBackdrop,
+        resolutionScale = optics.resolutionScale,
+        onDrawBehind = onDrawBehind,
+        onDrawSurface = cache.drawSurface,
+        onDrawFront = onDrawFront,
+    )
+}
+
+@Stable
+private class LiquidGlassModifierCache {
+    private var initialized = false
+    private var cachedShape: Shape? = null
+    private var cachedRole: LiquidGlassRole? = null
+    private var cachedIsCardSurface = false
+    private var cachedContainerColor: Color? = null
+    private var cachedPreset: LiquidGlassPreset? = null
+    private var cachedPerformance: LiquidGlassPerformanceState? = null
+    private var cachedInteractive = false
+    private var cachedLegibility: LiquidGlassLegibility? = null
+    private var cachedAppearance: LiquidGlassAppearance? = null
+    private var cachedSurface = Color.Unspecified
+    private var cachedOnSurface = Color.Unspecified
+    private var cachedPrimary = Color.Unspecified
+    private var cachedRuntimeShaderSupported = false
+    private var cachedExtraEffects: (BackdropEffectScope.() -> Unit)? = null
+
+    lateinit var optics: ResolvedLiquidGlassOptics
+        private set
+    var surfaceColor: Color = Color.Transparent
+        private set
+    var ambientMonetTint: Color = Color.Transparent
+        private set
+    var essentialRimWidth: Dp = 0.dp
+        private set
+    var essentialRimTopColor: Color = Color.Transparent
+        private set
+    var essentialRimBottomColor: Color = Color.Transparent
+        private set
+    var essentialRimBrush: Brush? = null
+        private set
+
+    lateinit var shapeBlock: () -> Shape
+        private set
+    lateinit var drawSurface: DrawScope.() -> Unit
+        private set
+    lateinit var effects: BackdropEffectScope.() -> Unit
+        private set
+    var highlightBlock: (() -> Highlight?)? = null
+        private set
+    var shadowBlock: (() -> Shadow?)? = null
+        private set
+    var innerShadowBlock: (() -> InnerShadow?)? = null
+        private set
+
+    fun update(
+        shape: Shape,
+        role: LiquidGlassRole,
+        isCardSurface: Boolean,
+        containerColor: Color?,
+        preset: LiquidGlassPreset?,
+        performance: LiquidGlassPerformanceState,
+        interactive: Boolean,
+        legibility: LiquidGlassLegibility,
+        appearance: LiquidGlassAppearance,
+        surface: Color,
+        onSurface: Color,
+        primary: Color,
+        runtimeShaderSupported: Boolean,
+        extraEffects: (BackdropEffectScope.() -> Unit)?,
+    ) {
+        if (
+            initialized &&
+                cachedShape == shape &&
+                cachedRole == role &&
+                cachedIsCardSurface == isCardSurface &&
+                cachedContainerColor == containerColor &&
+                cachedPreset == preset &&
+                cachedPerformance == performance &&
+                cachedInteractive == interactive &&
+                cachedLegibility == legibility &&
+                cachedAppearance == appearance &&
+                cachedSurface == surface &&
+                cachedOnSurface == onSurface &&
+                cachedPrimary == primary &&
+                cachedRuntimeShaderSupported == runtimeShaderSupported &&
+                cachedExtraEffects == extraEffects
         ) {
+            return
+        }
+
+        val shapeChanged = !initialized || cachedShape != shape
+        val isLightSurface = surface.luminance() > 0.5f
+        val liquidStrength = performance.liquidIntensity.coerceIn(0f, 1f)
+        val legibilitySpec =
             LiquidGlassLegibilityPolicy.resolve(
                 legibility = legibility,
                 role = role,
                 isLightSurface = isLightSurface,
-                surfaceColor = colorScheme.surface,
-                primaryColor = colorScheme.primary,
+                surfaceColor = surface,
+                primaryColor = primary,
                 liquidStrength = liquidStrength,
             )
-        }
-    val useAdaptiveLegibilityShader =
-        legibilitySpec.useShader && !isEssentialChrome && isRuntimeShaderSupported()
-    val useAdaptiveLegibilityFallback =
-        legibilitySpec.useShader && !useAdaptiveLegibilityShader
-    val ambientMonetTint =
-        remember(colorScheme.primary, isLightSurface, liquidStrength, isEssentialChrome) {
-            if (isEssentialChrome) {
+        val useAdaptiveLegibilityShader = legibilitySpec.useShader && runtimeShaderSupported
+        val useAdaptiveLegibilityFallback = legibilitySpec.useShader && !useAdaptiveLegibilityShader
+
+        val nextOptics =
+            resolveLiquidGlassOptics(
+                role = role,
+                isCardSurface = isCardSurface,
+                isLightSurface = isLightSurface,
+                interactive = interactive,
+                preset = preset,
+                performance = performance,
+                appearance = appearance,
+                legibilitySpec = legibilitySpec,
+                useAdaptiveLegibilityFallback = useAdaptiveLegibilityFallback,
+            )
+        val isEssentialChrome = nextOptics.isEssentialChrome
+        val applyAdaptiveLegibilityShader = useAdaptiveLegibilityShader && !isEssentialChrome
+
+        val nextAmbientTint =
+            if (nextOptics.ambientTintAlpha <= 0f) {
                 Color.Transparent
             } else {
-                colorScheme.primary.copy(
-                    alpha =
-                        LiquidGlassStyleManager.ambientTintAlpha(isLightSurface) *
-                            (0.35f + 0.65f * liquidStrength)
-                )
+                primary.copy(alpha = nextOptics.ambientTintAlpha)
             }
-        }
-    val surfaceColor =
-        if (isEssentialChrome) {
-            remember(
-                containerColor,
-                role,
-                isLightSurface,
-                colorScheme.surface,
-                colorScheme.onSurface,
-                colorScheme.primary,
-            ) {
+        val nextSurfaceColor =
+            if (isEssentialChrome) {
                 resolveEssentialChromeSurfaceColor(
                     containerColor = containerColor,
                     role = role,
                     isLightSurface = isLightSurface,
-                    surface = colorScheme.surface,
-                    onSurface = colorScheme.onSurface,
-                    primary = colorScheme.primary,
+                    surface = surface,
+                    onSurface = onSurface,
+                    primary = primary,
                 )
+            } else {
+                val baseSurface =
+                    containerColor
+                        ?: LiquidGlassStyleManager.surfaceColor(role, isLightSurface, surface)
+                val minAlpha =
+                    when {
+                        containerColor != null -> 0f
+                        applyAdaptiveLegibilityShader -> legibilitySpec.shaderMinSurfaceAlpha
+                        useAdaptiveLegibilityFallback -> legibilitySpec.fallbackMinSurfaceAlpha
+                        else -> 0f
+                    }
+                if (minAlpha > baseSurface.alpha) baseSurface.copy(alpha = minAlpha) else baseSurface
             }
-        } else {
-            val baseSurface =
-                containerColor
-                    ?: LiquidGlassStyleManager.surfaceColor(role, isLightSurface, colorScheme.surface)
-            val minAlpha =
-                when {
-                    containerColor != null -> 0f
-                    useAdaptiveLegibilityShader -> legibilitySpec.shaderMinSurfaceAlpha
-                    useAdaptiveLegibilityFallback -> legibilitySpec.fallbackMinSurfaceAlpha
-                    else -> 0f
-                }
-            if (minAlpha > baseSurface.alpha) baseSurface.copy(alpha = minAlpha) else baseSurface
-        }
-    val essentialRim =
+
         if (
             isEssentialChrome &&
-                surfaceColor.alpha > 0f &&
+                nextSurfaceColor.alpha > 0f &&
                 role != LiquidGlassRole.TopBar &&
                 role != LiquidGlassRole.Menu
         ) {
-            val primary = colorScheme.primary
-            val rimBrush =
-                remember(isLightSurface, primary) {
-                    val rimTint = blend(Color.White, primary, 0.22f)
-                    Brush.verticalGradient(
-                        listOf(
-                            rimTint.copy(alpha = if (isLightSurface) 0.40f else 0.22f),
-                            rimTint.copy(alpha = if (isLightSurface) 0.14f else 0.08f),
-                        )
-                    )
-                }
-            Modifier.border(width = 1.dp, brush = rimBrush, shape = shape)
+            val rimTint = blend(Color.White, primary, 0.22f)
+            val top = rimTint.copy(alpha = if (isLightSurface) 0.40f else 0.22f)
+            val bottom = rimTint.copy(alpha = if (isLightSurface) 0.14f else 0.08f)
+            essentialRimWidth = 1.dp
+            essentialRimTopColor = top
+            essentialRimBottomColor = bottom
+            essentialRimBrush = Brush.verticalGradient(listOf(top, bottom))
         } else {
-            Modifier
+            essentialRimWidth = 0.dp
+            essentialRimTopColor = Color.Transparent
+            essentialRimBottomColor = Color.Transparent
+            essentialRimBrush = null
         }
 
-    val effectPolicy =
-        remember(surfacePerformance, role, interactive, isCardSurface) {
-            surfacePerformance.effectPolicy(role, interactive, isCardSurface)
+        if (shapeChanged) {
+            shapeBlock = { shape }
         }
-    val useBlur = effectPolicy.blur && tokens.blurRadius > 0.dp
-    val useRefraction =
-        effectPolicy.refraction && tokens.refractionHeight > 0.dp && tokens.refractionAmount > 0.dp
-    val drawSurface: DrawScope.() -> Unit =
-        remember(surfaceColor, ambientMonetTint) {
-            {
-                if (surfaceColor.alpha > 0f) drawRect(surfaceColor)
-                if (ambientMonetTint.alpha > 0f) drawRect(ambientMonetTint)
+        if (!initialized || surfaceColor != nextSurfaceColor || ambientMonetTint != nextAmbientTint) {
+            val resolvedSurface = nextSurfaceColor
+            val resolvedAmbient = nextAmbientTint
+            drawSurface = {
+                if (resolvedSurface.alpha > 0f) drawRect(resolvedSurface)
+                if (resolvedAmbient.alpha > 0f) drawRect(resolvedAmbient)
             }
         }
-    if (isEssentialChrome && !useRefraction && exportedBackdrop == null) {
-        return this.then(if (layerBlock != null) Modifier.graphicsLayer(layerBlock) else Modifier)
-            .clip(shape)
-            .then(essentialRim)
-            .drawWithContent {
-                drawSurface()
-                drawContent()
-            }
-    }
-    val useChromaticAberration =
-        effectPolicy.chromaticAberration && tokens.chromaticAberration >= 0.08f
-    val useHighlight = effectPolicy.highlight && style.highlightAlpha > 0f
-    val useShadow = effectPolicy.shadow && style.shadowRadius > 0.dp && style.shadowAlpha > 0f
-    val useInnerShadow =
-        effectPolicy.innerShadow && style.innerShadowRadius > 0.dp && style.innerShadowAlpha > 0f
-
-    val shapeProvider = remember(shape) { { shape } }
-    val effects: BackdropEffectScope.() -> Unit =
-        remember(
-            tokens,
-            style,
-            effectPolicy,
-            role,
-            isLightSurface,
-            liquidStrength,
-            legibilitySpec,
-            useAdaptiveLegibilityShader,
-            useAdaptiveLegibilityFallback,
+        if (
+            !initialized ||
+                optics != nextOptics ||
+                cachedRole != role ||
+                cachedExtraEffects != extraEffects ||
+                cachedLegibility != legibility ||
+                cachedRuntimeShaderSupported != runtimeShaderSupported ||
+                cachedSurface != surface ||
+                cachedPrimary != primary
         ) {
-            {
+            effects = {
                 val compactReference = 48.dp.toPx()
                 val largeReference = 240.dp.toPx()
                 val sizeProgress =
@@ -338,22 +462,21 @@ internal fun Modifier.liquidGlass(
                         LiquidGlassRole.Sheet -> 0.96f + 0.22f * sizeProgress
                     }
 
-                val baseBrightness = if (isLightSurface) style.lightBrightness * liquidStrength else 0f
                 colorControls(
-                    brightness =
-                        if (useAdaptiveLegibilityFallback) {
-                            baseBrightness + legibilitySpec.fallbackBrightnessDelta
-                        } else {
-                            baseBrightness
-                        },
-                    contrast =
-                        if (useAdaptiveLegibilityFallback) legibilitySpec.fallbackContrast else 1f,
-                    saturation = 1f + (style.saturation - 1f) * liquidStrength,
+                    brightness = nextOptics.brightness,
+                    contrast = nextOptics.contrast,
+                    saturation = nextOptics.saturation,
                 )
-                if (useBlur) {
-                    blur(tokens.blurRadius.toPx() * opticalThickness * legibilitySpec.blurMultiplier)
+                if (nextOptics.useBlur) {
+                    val blurPx =
+                        if (nextOptics.blurUsesExplicitValue) {
+                            nextOptics.blurRadius.toPx()
+                        } else {
+                            nextOptics.blurRadius.toPx() * opticalThickness * legibilitySpec.blurMultiplier
+                        }
+                    blur(blurPx, edgeTreatment = nextOptics.blurEdgeTreatment)
                 }
-                if (useAdaptiveLegibilityShader) {
+                if (applyAdaptiveLegibilityShader) {
                     adaptiveLegibility(
                         darkSurface = legibilitySpec.darkSurface,
                         threshold = legibilitySpec.threshold,
@@ -362,65 +485,182 @@ internal fun Modifier.liquidGlass(
                         tintColor = legibilitySpec.tintColor,
                     )
                 }
-                if (useRefraction && size.isSpecified && size.minDimension > 0f) {
+                if (nextOptics.useRefraction && size.isSpecified && size.minDimension > 0f) {
+                    val refractionHeightPx =
+                        if (nextOptics.refractionHeightUsesExplicitValue) {
+                            nextOptics.refractionHeight.toPx()
+                        } else {
+                            nextOptics.refractionHeight.toPx() * opticalThickness
+                        }
+                    val refractionAmountPx =
+                        if (nextOptics.refractionAmountUsesExplicitValue) {
+                            nextOptics.refractionAmount.toPx()
+                        } else {
+                            nextOptics.refractionAmount.toPx() * opticalThickness
+                        }
                     lens(
-                        refractionHeight = tokens.refractionHeight.toPx() * opticalThickness,
-                        refractionAmount = tokens.refractionAmount.toPx() * opticalThickness,
-                        depthEffect = true,
-                        chromaticAberration = useChromaticAberration,
+                        refractionHeight = refractionHeightPx,
+                        refractionAmount = refractionAmountPx,
+                        depthEffect = nextOptics.depthEffect,
+                        chromaticAberration = nextOptics.chromaticAberration,
                     )
                 }
+                extraEffects?.invoke(this)
             }
         }
-    val highlight: (() -> Highlight?)? =
-        remember(useHighlight, style.highlightAlpha, liquidStrength) {
-            if (useHighlight) {
-                val value =
-                    Highlight.Plain.copy(
-                        alpha = style.highlightAlpha * (0.45f + 0.55f * liquidStrength)
-                    )
-                return@remember { value }
-            } else null
+        if (!initialized || optics.highlight != nextOptics.highlight) {
+            highlightBlock = nextOptics.highlight?.let { value -> { value } }
         }
-    val shadow: (() -> Shadow?)? =
-        remember(useShadow, style.shadowRadius, style.shadowAlpha) {
-            if (useShadow) {
-                val value =
-                    Shadow(
-                        radius = style.shadowRadius,
-                        color = Color.Black.copy(alpha = style.shadowAlpha),
-                    )
-                return@remember { value }
-            } else null
+        if (!initialized || optics.shadow != nextOptics.shadow) {
+            shadowBlock = nextOptics.shadow?.let { value -> { value } }
         }
-    val innerShadow: (() -> InnerShadow?)? =
-        remember(
-            useInnerShadow,
-            style.innerShadowRadius,
-            style.innerShadowAlpha,
-            liquidStrength,
-        ) {
-            if (useInnerShadow) {
-                val value =
-                    InnerShadow(
-                        radius = style.innerShadowRadius,
-                        alpha = style.innerShadowAlpha * (0.55f + 0.45f * liquidStrength),
-                    )
-                return@remember { value }
-            } else null
+        if (!initialized || optics.innerShadow != nextOptics.innerShadow) {
+            innerShadowBlock = nextOptics.innerShadow?.let { value -> { value } }
         }
-    return then(essentialRim).drawBackdrop(
-        backdrop = effectiveBackdrop,
-        shape = shapeProvider,
-        effects = effects,
-        highlight = highlight,
-        shadow = shadow,
-        innerShadow = innerShadow,
-        layerBlock = layerBlock,
-        exportedBackdrop = exportedBackdrop,
-        resolutionScale = surfacePerformance.renderResolutionScale,
-        onDrawSurface = drawSurface,
-    )
+
+        optics = nextOptics
+        surfaceColor = nextSurfaceColor
+        ambientMonetTint = nextAmbientTint
+        cachedShape = shape
+        cachedRole = role
+        cachedIsCardSurface = isCardSurface
+        cachedContainerColor = containerColor
+        cachedPreset = preset
+        cachedPerformance = performance
+        cachedInteractive = interactive
+        cachedLegibility = legibility
+        cachedAppearance = appearance
+        cachedSurface = surface
+        cachedOnSurface = onSurface
+        cachedPrimary = primary
+        cachedRuntimeShaderSupported = runtimeShaderSupported
+        cachedExtraEffects = extraEffects
+        initialized = true
+    }
+}
+
+/**
+ * Pure DrawModifierNode for shared-container descendants and Essential chrome surfaces.
+ *
+ * Kept strictly separate from LayoutModifierNode/placeWithLayer so [invalidateDraw] always
+ * invalidates the enclosing clip layer on every frame of color animations (e.g. LiquidChip).
+ */
+private data class LiquidGlassFastDrawElement(
+    val shape: Shape,
+    val surfaceColor: Color,
+    val ambientMonetTint: Color,
+    val rimWidth: Dp,
+    val rimTopColor: Color,
+    val rimBottomColor: Color,
+    val onDrawBehind: (DrawScope.() -> Unit)?,
+    val onDrawFront: (DrawScope.() -> Unit)?,
+) : ModifierNodeElement<LiquidGlassFastDrawNode>() {
+
+    override fun create(): LiquidGlassFastDrawNode =
+        LiquidGlassFastDrawNode(
+            shape = shape,
+            surfaceColor = surfaceColor,
+            ambientMonetTint = ambientMonetTint,
+            rimWidth = rimWidth,
+            rimTopColor = rimTopColor,
+            rimBottomColor = rimBottomColor,
+            onDrawBehind = onDrawBehind,
+            onDrawFront = onDrawFront,
+        )
+
+    override fun update(node: LiquidGlassFastDrawNode) {
+        node.shape = shape
+        node.surfaceColor = surfaceColor
+        node.ambientMonetTint = ambientMonetTint
+        node.updateRim(rimWidth, rimTopColor, rimBottomColor)
+        node.onDrawBehind = onDrawBehind
+        node.onDrawFront = onDrawFront
+        node.invalidateDraw()
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "liquidGlassFastDraw"
+        properties["shape"] = shape
+        properties["surfaceColor"] = surfaceColor
+        properties["rimWidth"] = rimWidth
+    }
+}
+
+private class LiquidGlassFastDrawNode(
+    var shape: Shape,
+    var surfaceColor: Color,
+    var ambientMonetTint: Color,
+    var rimWidth: Dp,
+    var rimTopColor: Color,
+    var rimBottomColor: Color,
+    var onDrawBehind: (DrawScope.() -> Unit)?,
+    var onDrawFront: (DrawScope.() -> Unit)?,
+) : DrawModifierNode, Modifier.Node() {
+
+    private var rimBrush: Brush? = buildRimBrush(rimWidth, rimTopColor, rimBottomColor)
+    private var cachedOutlineShape: Shape? = null
+    private var cachedOutlineSize: Size = Size.Unspecified
+    private var cachedOutlineDirection: LayoutDirection? = null
+    private var cachedOutlineDensity: Float = Float.NaN
+    private var cachedOutline: Outline? = null
+
+    fun updateRim(width: Dp, top: Color, bottom: Color) {
+        if (rimWidth != width || rimTopColor != top || rimBottomColor != bottom) {
+            rimWidth = width
+            rimTopColor = top
+            rimBottomColor = bottom
+            rimBrush = buildRimBrush(width, top, bottom)
+        }
+    }
+
+    override fun ContentDrawScope.draw() {
+        onDrawBehind?.invoke(this)
+        if (surfaceColor.alpha > 0f) drawRect(surfaceColor)
+        if (ambientMonetTint.alpha > 0f) drawRect(ambientMonetTint)
+        drawContent()
+        val brush = rimBrush
+        val widthPx = rimWidth.toPx()
+        if (brush != null && widthPx > 0f && size.width > 0f && size.height > 0f) {
+            val currentShape = shape
+            val outline =
+                if (
+                    cachedOutline != null &&
+                        cachedOutlineShape == currentShape &&
+                        cachedOutlineSize == size &&
+                        cachedOutlineDirection == layoutDirection &&
+                        cachedOutlineDensity == density
+                ) {
+                    cachedOutline!!
+                } else {
+                    currentShape.createOutline(size, layoutDirection, this).also {
+                        cachedOutlineShape = currentShape
+                        cachedOutlineSize = size
+                        cachedOutlineDirection = layoutDirection
+                        cachedOutlineDensity = density
+                        cachedOutline = it
+                    }
+                }
+            drawOutline(outline = outline, brush = brush, style = Stroke(width = widthPx * 2f))
+        }
+        onDrawFront?.invoke(this)
+    }
+
+    override fun onDetach() {
+        cachedOutline = null
+        cachedOutlineShape = null
+        cachedOutlineSize = Size.Unspecified
+        cachedOutlineDirection = null
+        cachedOutlineDensity = Float.NaN
+    }
+
+    private companion object {
+        fun buildRimBrush(width: Dp, top: Color, bottom: Color): Brush? =
+            if (width > 0.dp && (top.alpha > 0f || bottom.alpha > 0f)) {
+                Brush.verticalGradient(listOf(top, bottom))
+            } else {
+                null
+            }
+    }
 }
 
 /**
@@ -433,7 +673,7 @@ internal fun essentialCardBaseColor(
     primary: Color,
 ): Color =
     if (isLightSurface) {
-        blend(surface, Color.White, 0.30f)
+        blend(surface, Color.White, 0.72f)
     } else {
         blend(Color(0xFF303238), primary, 0.22f)
     }

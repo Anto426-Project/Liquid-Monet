@@ -337,17 +337,28 @@ class LiquidGlassCalibrationTest {
             val surface = state.effectPolicy(LiquidGlassRole.Surface)
             val cardState = state.surfacePerformance(isCardSurface = true)
             val card = cardState.effectPolicy(LiquidGlassRole.Surface, isCardSurface = true)
-            assertFalse(card.blur)
-            assertFalse(card.chromaticAberration)
-            assertFalse(card.innerShadow)
-            assertFalse(card.refraction)
-            assertEquals(LiquidGlassQualityTier.BALANCED, cardState.opticalQualityTier)
+            assertTrue(card.blur)
+            assertTrue(card.refraction)
+            assertTrue(card.chromaticAberration)
+            assertTrue(card.innerShadow)
+            assertEquals(LiquidGlassQualityTier.ULTRA, cardState.opticalQualityTier)
             assertEquals(0.5f, cardState.renderResolutionScale)
+            assertEquals(0.72f, cardState.refractionScale)
+            assertEquals(0.55f, cardState.blurScale)
             assertEquals(surface.highlight, card.highlight)
             assertEquals(surface.shadow, card.shadow)
-            assertTrue(surface.blur)
-            assertTrue(surface.chromaticAberration)
-            assertTrue(surface.innerShadow)
+
+            val balancedCardState =
+                state
+                    .copy(opticalQualityTier = LiquidGlassQualityTier.BALANCED)
+                    .surfacePerformance(isCardSurface = true)
+            val balancedCard =
+                balancedCardState.effectPolicy(LiquidGlassRole.Surface, isCardSurface = true)
+            assertFalse(balancedCard.blur)
+            assertFalse(balancedCard.refraction)
+            assertFalse(balancedCard.chromaticAberration)
+            assertFalse(balancedCard.innerShadow)
+
             for (role in LiquidGlassRole.entries) {
                 val regular = state.effectPolicy(role, interactive = true)
                 assertTrue(regular.blur)
@@ -372,7 +383,7 @@ class LiquidGlassCalibrationTest {
                     motionScale = 0.9f,
                 )
             val card = shared.surfacePerformance(isCardSurface = true)
-            assertEquals(minOf(requested, LiquidGlassQualityTier.BALANCED), card.opticalQualityTier)
+            assertEquals(requested, card.opticalQualityTier)
             assertEquals(LiquidGlassQualityTier.MINIMAL, card.qualityTier)
             assertEquals(0.5f, card.renderResolutionScale)
             assertEquals(report, card.calibration)

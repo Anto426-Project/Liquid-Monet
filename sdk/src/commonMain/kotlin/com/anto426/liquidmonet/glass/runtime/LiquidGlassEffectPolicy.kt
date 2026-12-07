@@ -19,7 +19,10 @@ internal data class LiquidGlassEffectPolicy(
     val innerShadow: Boolean,
 )
 
-/** Large card backgrounds do not need the sampling density or lens of a moving compact control. */
+/**
+ * Large card surfaces keep live Snell refraction on HIGH/ULTRA tiers while capping backdrop
+ * sampling resolution and optical scales so dense scrolling feeds stay smooth.
+ */
 internal fun LiquidGlassPerformanceState.surfacePerformance(
     isCardSurface: Boolean,
 ): LiquidGlassPerformanceState {
@@ -27,10 +30,10 @@ internal fun LiquidGlassPerformanceState.surfacePerformance(
     val requestedOptics = opticalQualityTier ?: qualityTier
     return copy(
         qualityTier = LiquidGlassQualityTier.MINIMAL,
-        opticalQualityTier = minOf(requestedOptics, LiquidGlassQualityTier.BALANCED),
-        blurScale = minOf(blurScale, 0.4f),
-        refractionScale = minOf(refractionScale, 0.4f),
-        chromaticAberrationScale = 0f,
+        opticalQualityTier = requestedOptics,
+        blurScale = minOf(blurScale, 0.55f),
+        refractionScale = minOf(refractionScale, 0.72f),
+        chromaticAberrationScale = minOf(chromaticAberrationScale, 0.55f),
         renderResolutionScale =
             minOf(
                 renderResolutionScale.takeIf { it.isFinite() } ?: 0.5f,
@@ -58,8 +61,8 @@ internal fun LiquidGlassPerformanceState.effectPolicy(
         role == LiquidGlassRole.Control ||
             role == LiquidGlassRole.Navigation ||
             role == LiquidGlassRole.TopBar
-    // Even the lightest material retains its compact touch lens. Large static surfaces
-    // still require HIGH; sampling resolution remains an independent hardware budget.
+    // Even the lightest material retains its compact touch lens. Large static surfaces (including
+    // cards) enable Snell refraction on HIGH and ULTRA while staying lightweight on BALANCED/MINIMAL.
     val canUseLens =
         refractionScale > 0f &&
             when (tier) {
@@ -70,17 +73,17 @@ internal fun LiquidGlassPerformanceState.effectPolicy(
                     isLargeSurface || isCompactFunctionalSurface || interactive
             }
 
+    val cardBlurAllowed = !isCardSurface || tier >= LiquidGlassQualityTier.HIGH
     return LiquidGlassEffectPolicy(
         blur =
-            !isCardSurface && canRenderEffects && (role != LiquidGlassRole.Control || interactive),
+            cardBlurAllowed && canRenderEffects && (role != LiquidGlassRole.Control || interactive),
         refraction = canUseLens,
-        chromaticAberration = !isCardSurface && tier == LiquidGlassQualityTier.ULTRA && canUseLens,
+        chromaticAberration = tier == LiquidGlassQualityTier.ULTRA && canUseLens,
         highlight = canRenderEffects,
         shadow =
             canRenderEffects && (isLargeSurface || isInteractiveControl || isNavigationInteraction),
         innerShadow =
-            !isCardSurface &&
-                tier == LiquidGlassQualityTier.ULTRA &&
+            tier == LiquidGlassQualityTier.ULTRA &&
                 (isLargeSurface || isInteractiveControl || isNavigationInteraction),
     )
 }

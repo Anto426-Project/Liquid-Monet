@@ -17,6 +17,8 @@ import com.anto426.liquidmonet.glass.overlay.LocalLiquidGlassContentBackdrop
 import com.anto426.liquidmonet.glass.runtime.LiquidGlassPreset
 import com.anto426.liquidmonet.glass.runtime.LiquidGlassPresets
 import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.BackdropEffectScope
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.shapes.RoundedRectangle
 
 /**
@@ -37,6 +39,9 @@ fun LiquidGlass(
     role: LiquidGlassRole = LiquidGlassRole.Surface,
     contentAlignment: Alignment = Alignment.TopStart,
     legibility: LiquidGlassLegibility = LocalLiquidGlassLegibility.current,
+    appearance: LiquidGlassAppearance = LiquidGlassAppearance.Default,
+    exportedBackdrop: LayerBackdrop? = null,
+    extraEffects: (BackdropEffectScope.() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val effectiveBackdrop = resolveLiquidGlassBackdrop(backdrop, policy = backdropPolicy)
@@ -57,14 +62,17 @@ fun LiquidGlass(
                 role = role,
                 containerColor = containerColor,
                 preset = preset,
+                exportedBackdrop = exportedBackdrop,
                 backdropPolicy = backdropPolicy,
                 legibility = legibility,
+                appearance = appearance,
+                extraEffects = extraEffects,
             ),
         contentAlignment = contentAlignment,
     ) {
         CompositionLocalProvider(
             LocalContentColor provides contentColor,
-            LocalLiquidGlassContentBackdrop provides effectiveBackdrop,
+            LocalLiquidGlassContentBackdrop provides (exportedBackdrop ?: effectiveBackdrop),
             LocalLiquidGlassContainerMode provides LiquidGlassContainerMode.Shared,
             LocalLiquidGlassLegibility provides legibility,
         ) {

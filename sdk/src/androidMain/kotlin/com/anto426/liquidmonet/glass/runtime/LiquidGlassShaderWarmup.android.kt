@@ -93,6 +93,8 @@ internal object LiquidGlassShaderWarmup {
                             shader.setFloatUniform("falloff", 1f)
                             if (kind == BuiltinRuntimeShader.Highlight) {
                                 shader.setColorUniform("color", Color.WHITE)
+                            } else {
+                                shader.setFloatUniform("darkWeight", 0.55f)
                             }
                         }
                     }
