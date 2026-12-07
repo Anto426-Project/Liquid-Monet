@@ -253,13 +253,13 @@ Questo repository compila e pubblica lo SDK autonomamente; UniApp non include i 
 La toolchain usa il Gradle Wrapper del repository e richiede JDK 21, Kotlin 2.4.21 e AGP 9.5.1 (Android API 37).
 Compose Multiplatform 1.12.2, Compose Android 1.12.1 e Material3 Multiplatform 1.12.0-alpha03
 sono allineati al catalogo di UniApp; la versione Android di Material3 è 1.5.0-rc01.
-La versione Maven della pubblicazione è `2.0.<github.run_number>`, oppure il valore esplicito
+La versione Maven della pubblicazione è `3.0.<github.run_number>`, oppure il valore esplicito
 passato con `-PsdkVersion=<versione>`. Una Release già pubblicata non viene sovrascritta.
 
 Verifica locale e pubblicazione nel solo repository Maven di staging:
 
 ```sh
-./gradlew -PsdkVersion=2.0.0-local :sdk:testAndroidHostTest :sdk:publishAllPublicationsToStagingRepository
+./gradlew -PsdkVersion=3.0.0-local :sdk:testAndroidHostTest :sdk:publishAllPublicationsToStagingRepository
 ```
 
 Il pacchetto contiene Android AAR, metadati Maven/KMP e KLIB per iOS arm64 e simulator arm64.

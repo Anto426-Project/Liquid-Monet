@@ -349,7 +349,7 @@ fun SettingsScreen(
                 )
                 LiquidInsetRow(
                     title = "Liquid Monet SDK",
-                    subtitle = "Versione 2.0 · Risoluzione ${(performance.renderResolutionScale * 100f).roundToInt()}% · Motion ${if (performance.motionScale <= 0f) "Ridotto" else "Attivo"}",
+                    subtitle = "Versione 3.0 · Risoluzione ${(performance.renderResolutionScale * 100f).roundToInt()}% · Motion ${if (performance.motionScale <= 0f) "Ridotto" else "Attivo"}",
                     icon = LiquidIcons.Info,
                     iconTint = colorScheme.onSurfaceVariant,
                     showDivider = false,

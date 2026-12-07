@@ -159,7 +159,7 @@ fun DemoRoute.presentation(): DemoRoutePresentation = when (this) {
     DemoRoute.Home -> DemoRoutePresentation(
         title = "Liquid Monet",
         subtitle = "Design system in vetro liquido",
-        statusBadge = "2.0",
+        statusBadge = "3.0",
     )
     DemoRoute.Catalog -> DemoRoutePresentation(
         title = "Catalogo",

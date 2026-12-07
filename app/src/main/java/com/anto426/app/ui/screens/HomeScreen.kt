@@ -138,7 +138,7 @@ fun HomeScreen(
                                         .background(heroScheme.primary),
                                 )
                                 Text(
-                                    text = "LIQUID MONET 2.0",
+                                    text = "LIQUID MONET 3.0",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.sp,

@@ -375,7 +375,7 @@ fun LabInputsScreen(
     backdrop: Backdrop,
 ) {
     var searchVal by remember { mutableStateOf("") }
-    var textVal by remember { mutableStateOf("Liquid Monet 2.0") }
+    var textVal by remember { mutableStateOf("Liquid Monet 3.0") }
     var passwordVal by remember { mutableStateOf("Glass2026!") }
     var emailVal by remember { mutableStateOf("studio@liquidmonet.dev") }
     var notesVal by remember { mutableStateOf("Superficie ottica adattiva con bordi bilanciati.") }
