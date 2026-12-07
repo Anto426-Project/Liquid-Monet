@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anto426.liquidmonet.components.feedback.dialog.motion.LiquidDialogMotion
+import com.anto426.liquidmonet.glass.LiquidGlassAppearance
 import com.anto426.liquidmonet.glass.LiquidGlassBackdropPolicy
 import com.anto426.liquidmonet.glass.LiquidGlassContainerMode
 import com.anto426.liquidmonet.glass.LiquidGlassLegibility
@@ -72,6 +73,7 @@ fun LiquidDialog(
     dismissButton: (@Composable () -> Unit)? = null,
     scrimColor: Color? = null,
     containerColor: Color? = null,
+    appearance: LiquidGlassAppearance = LiquidGlassAppearance.Default,
     content: (@Composable () -> Unit)? = null,
 ) {
     val modalOverlayState = LocalLiquidGlassModalOverlayState.current
@@ -104,6 +106,7 @@ fun LiquidDialog(
                 dismissButton = dismissButton,
                 scrimColor = scrimColor,
                 containerColor = containerColor,
+                appearance = appearance,
                 content = dialogContent,
             )
         }
@@ -134,6 +137,7 @@ private fun LiquidDialogLayer(
     dismissButton: (@Composable () -> Unit)? = null,
     scrimColor: Color? = null,
     containerColor: Color? = null,
+    appearance: LiquidGlassAppearance = LiquidGlassAppearance.Default,
     content: @Composable () -> Unit,
 ) {
     val performance = LocalLiquidGlassPerformance.current
@@ -211,6 +215,7 @@ private fun LiquidDialogLayer(
                             onClick = {},
                         ),
                     containerColor = containerColor,
+                    appearance = appearance,
                     confirmButton = confirmButton,
                     dismissButton = dismissButton,
                     content = content,
@@ -229,6 +234,7 @@ private fun LiquidDialogPanel(
     legibility: LiquidGlassLegibility,
     modifier: Modifier = Modifier,
     containerColor: Color? = null,
+    appearance: LiquidGlassAppearance = LiquidGlassAppearance.Default,
     confirmButton: (@Composable () -> Unit)? = null,
     dismissButton: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
@@ -253,6 +259,7 @@ private fun LiquidDialogPanel(
                     containerColor = containerColor,
                     backdropPolicy = backdropPolicy,
                     legibility = legibility,
+                    appearance = appearance,
                 )
                 .padding(horizontal = 20.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

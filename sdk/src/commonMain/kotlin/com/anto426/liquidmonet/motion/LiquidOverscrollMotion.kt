@@ -89,7 +89,7 @@ internal class LiquidOverscrollMotion(
         performFling: suspend (Velocity) -> Velocity,
     ) {
         try {
-            performFling(velocity)
+            performFling(velocity).let { }
         } finally {
             drag.release(LiquidDragMotion.panelReturn(performance()))
         }

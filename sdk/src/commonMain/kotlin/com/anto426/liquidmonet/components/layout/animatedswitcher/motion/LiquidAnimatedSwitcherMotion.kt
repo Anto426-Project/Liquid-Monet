@@ -6,7 +6,9 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -21,10 +23,12 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.navigationevent.NavigationEvent
 import com.anto426.liquidmonet.components.layout.animatedswitcher.LiquidSwitcherMode
 import com.anto426.liquidmonet.components.layout.animatedswitcher.LiquidSwitcherTransition
 import com.anto426.liquidmonet.glass.runtime.LiquidGlassPerformanceState
@@ -61,10 +65,10 @@ internal object LiquidAnimatedSwitcherMotion {
         isLtr: Boolean,
         transitionFor: ((T, T) -> LiquidSwitcherTransition)? = null,
         mode: LiquidSwitcherMode = LiquidSwitcherMode.Screen,
+        zOrder: TransitionZOrderState<T> = remember { TransitionZOrderState() },
     ): AnimatedContentTransitionScope<T>.() -> ContentTransform {
         val latestIsForward by rememberUpdatedState(isForward)
         val latestTransitionFor by rememberUpdatedState(transitionFor)
-        val zOrder = remember { TransitionZOrderState<T>() }
         val density = LocalDensity.current
         val bounds =
             remember(density) {
@@ -83,7 +87,7 @@ internal object LiquidAnimatedSwitcherMotion {
                     )
                 }
             }
-        return remember(performance, transition, mode, isLtr, bounds) {
+        return remember(performance, transition, mode, isLtr, bounds, zOrder) {
             {
                 val selectedTransition =
                     latestTransitionFor?.invoke(initialState, targetState) ?: transition
@@ -114,6 +118,362 @@ internal object LiquidAnimatedSwitcherMotion {
                 }
             }
         }
+    }
+
+    /**
+     * Seekable, edge-aware predictive-back transition for Navigation 3 `NavDisplay`.
+     *
+     * Uses a single uniform linear `tween` duration across slide, scale, and fade so
+     * `SeekableTransitionState.seekTo(progress)` tracks the finger 1:1 from either screen edge
+     * without spring-duration distortion or premature fade-out.
+     */
+    @Composable
+    fun <T> predictivePopTransition(
+        performance: LiquidGlassPerformanceState,
+        transition: LiquidSwitcherTransition,
+        transitionFor: ((T, T) -> LiquidSwitcherTransition)? = null,
+        zOrder: TransitionZOrderState<T> = remember { TransitionZOrderState() },
+    ): AnimatedContentTransitionScope<T>.(swipeEdge: Int) -> ContentTransform {
+        val latestTransitionFor by rememberUpdatedState(transitionFor)
+        return remember(performance, transition, zOrder) {
+            { swipeEdge ->
+                val selectedTransition =
+                    latestTransitionFor?.invoke(initialState, targetState) ?: transition
+                val layered =
+                    selectedTransition == LiquidSwitcherTransition.SlideHorizontal ||
+                        selectedTransition == LiquidSwitcherTransition.SlideVertical ||
+                        selectedTransition == LiquidSwitcherTransition.SharedAxisDepth
+                val targetZ = zOrder.resolve(initialState, targetState, forward = false, layered = layered)
+                buildPredictivePopTransform(
+                    performance = performance,
+                    selectedTransition = selectedTransition,
+                    swipeEdge = swipeEdge,
+                    targetContentZIndex = targetZ,
+                )
+            }
+        }
+    }
+
+    internal fun buildPredictivePopTransform(
+        performance: LiquidGlassPerformanceState,
+        selectedTransition: LiquidSwitcherTransition,
+        swipeEdge: Int,
+        targetContentZIndex: Float = 0f,
+    ): ContentTransform {
+        if (!motionEnabled(performance, selectedTransition)) {
+            return ContentTransform(
+                targetContentEnter = EnterTransition.None,
+                initialContentExit = ExitTransition.None,
+                targetContentZIndex = targetContentZIndex,
+                sizeTransform = null,
+            )
+        }
+        val fromRightEdge = swipeEdge == NavigationEvent.EDGE_RIGHT
+        val swipeSign = if (fromRightEdge) -1 else 1
+        val anchorOrigin =
+            TransformOrigin(
+                pivotFractionX = if (fromRightEdge) 0.12f else 0.88f,
+                pivotFractionY = 0.5f,
+            )
+        val totalDurationMs = 340
+        val fullFloatSpec = tween<Float>(durationMillis = totalDurationMs, easing = LinearEasing)
+        val fullOffsetSpec = tween<IntOffset>(durationMillis = totalDurationMs, easing = LinearEasing)
+
+        val base =
+            when (selectedTransition) {
+                LiquidSwitcherTransition.None -> EnterTransition.None togetherWith ExitTransition.None
+
+                LiquidSwitcherTransition.SlideHorizontal -> {
+                    val enter =
+                        slideInHorizontally(
+                            animationSpec = fullOffsetSpec,
+                            initialOffsetX = { -swipeSign * (it * 0.26f).roundToInt() },
+                        ) +
+                            scaleIn(
+                                animationSpec = fullFloatSpec,
+                                initialScale = 0.95f,
+                            ) +
+                            fadeIn(
+                                animationSpec =
+                                    tween(
+                                        durationMillis = 235,
+                                        delayMillis = 45,
+                                        easing = LinearEasing,
+                                    ),
+                                initialAlpha = 0f,
+                            )
+                    val exit =
+                        slideOutHorizontally(
+                            animationSpec = fullOffsetSpec,
+                            targetOffsetX = { swipeSign * it },
+                        ) +
+                            scaleOut(
+                                animationSpec = fullFloatSpec,
+                                targetScale = 0.92f,
+                                transformOrigin = anchorOrigin,
+                            ) +
+                            fadeOut(
+                                animationSpec =
+                                    tween(
+                                        durationMillis = 190,
+                                        delayMillis = 30,
+                                        easing = LinearEasing,
+                                    ),
+                                targetAlpha = 0f,
+                            )
+                    enter togetherWith exit
+                }
+
+                LiquidSwitcherTransition.DirectionalHorizontal -> {
+                    val enter =
+                        slideInHorizontally(
+                            animationSpec = fullOffsetSpec,
+                            initialOffsetX = { -swipeSign * (it * 0.18f).roundToInt() },
+                        ) +
+                            fadeIn(
+                                animationSpec =
+                                    tween(
+                                        durationMillis = 220,
+                                        delayMillis = 55,
+                                        easing = LinearEasing,
+                                    ),
+                                initialAlpha = 0f,
+                            )
+                    val exit =
+                        slideOutHorizontally(
+                            animationSpec = fullOffsetSpec,
+                            targetOffsetX = { swipeSign * (it * 0.34f).roundToInt() },
+                        ) +
+                            fadeOut(
+                                animationSpec =
+                                    tween(
+                                        durationMillis = 180,
+                                        delayMillis = 25,
+                                        easing = LinearEasing,
+                                    ),
+                                targetAlpha = 0f,
+                            )
+                    enter togetherWith exit
+                }
+
+                LiquidSwitcherTransition.SlideVertical -> {
+                    val enter =
+                        slideInVertically(
+                            animationSpec = fullOffsetSpec,
+                            initialOffsetY = { -(it * 0.14f).roundToInt() },
+                        ) +
+                            scaleIn(
+                                animationSpec = fullFloatSpec,
+                                initialScale = 0.95f,
+                            ) +
+                            fadeIn(
+                                animationSpec =
+                                    tween(
+                                        durationMillis = 235,
+                                        delayMillis = 45,
+                                        easing = LinearEasing,
+                                    ),
+                                initialAlpha = 0f,
+                            )
+                    val exit =
+                        slideOutVertically(
+                            animationSpec = fullOffsetSpec,
+                            targetOffsetY = { (it * 0.45f).roundToInt() },
+                        ) +
+                            slideOutHorizontally(
+                                animationSpec = fullOffsetSpec,
+                                targetOffsetX = { swipeSign * (it * 0.12f).roundToInt() },
+                            ) +
+                            scaleOut(
+                                animationSpec = fullFloatSpec,
+                                targetScale = 0.93f,
+                                transformOrigin = anchorOrigin,
+                            ) +
+                            fadeOut(
+                                animationSpec =
+                                    tween(
+                                        durationMillis = 190,
+                                        delayMillis = 30,
+                                        easing = LinearEasing,
+                                    ),
+                                targetAlpha = 0f,
+                            )
+                    enter togetherWith exit
+                }
+
+                LiquidSwitcherTransition.DirectionalVertical -> {
+                    val enter =
+                        slideInVertically(
+                            animationSpec = fullOffsetSpec,
+                            initialOffsetY = { -(it * 0.10f).roundToInt() },
+                        ) +
+                            fadeIn(
+                                animationSpec =
+                                    tween(
+                                        durationMillis = 220,
+                                        delayMillis = 55,
+                                        easing = LinearEasing,
+                                    ),
+                                initialAlpha = 0f,
+                            )
+                    val exit =
+                        slideOutVertically(
+                            animationSpec = fullOffsetSpec,
+                            targetOffsetY = { (it * 0.22f).roundToInt() },
+                        ) +
+                            slideOutHorizontally(
+                                animationSpec = fullOffsetSpec,
+                                targetOffsetX = { swipeSign * (it * 0.10f).roundToInt() },
+                            ) +
+                            fadeOut(
+                                animationSpec =
+                                    tween(
+                                        durationMillis = 180,
+                                        delayMillis = 25,
+                                        easing = LinearEasing,
+                                    ),
+                                targetAlpha = 0f,
+                            )
+                    enter togetherWith exit
+                }
+
+                LiquidSwitcherTransition.SharedAxisDepth -> {
+                    val enter =
+                        scaleIn(
+                            animationSpec = fullFloatSpec,
+                            initialScale = 1.06f,
+                        ) +
+                            fadeIn(
+                                animationSpec =
+                                    tween(
+                                        durationMillis = 220,
+                                        delayMillis = 65,
+                                        easing = LinearEasing,
+                                    ),
+                                initialAlpha = 0f,
+                            )
+                    val exit =
+                        scaleOut(
+                            animationSpec = fullFloatSpec,
+                            targetScale = 0.88f,
+                            transformOrigin = anchorOrigin,
+                        ) +
+                            slideOutHorizontally(
+                                animationSpec = fullOffsetSpec,
+                                targetOffsetX = { swipeSign * (it * 0.14f).roundToInt() },
+                            ) +
+                            fadeOut(
+                                animationSpec =
+                                    tween(
+                                        durationMillis = 180,
+                                        delayMillis = 25,
+                                        easing = LinearEasing,
+                                    ),
+                                targetAlpha = 0f,
+                            )
+                    enter togetherWith exit
+                }
+
+                LiquidSwitcherTransition.LiquidMorph -> {
+                    val enter =
+                        scaleIn(
+                            animationSpec = fullFloatSpec,
+                            initialScale = 1.04f,
+                        ) +
+                            slideInVertically(
+                                animationSpec = fullOffsetSpec,
+                                initialOffsetY = { -(it * 0.05f).roundToInt() },
+                            ) +
+                            fadeIn(
+                                animationSpec =
+                                    tween(
+                                        durationMillis = 225,
+                                        delayMillis = 55,
+                                        easing = LinearEasing,
+                                    ),
+                                initialAlpha = 0f,
+                            )
+                    val exit =
+                        scaleOut(
+                            animationSpec = fullFloatSpec,
+                            targetScale = 0.91f,
+                            transformOrigin = anchorOrigin,
+                        ) +
+                            slideOutHorizontally(
+                                animationSpec = fullOffsetSpec,
+                                targetOffsetX = { swipeSign * (it * 0.14f).roundToInt() },
+                            ) +
+                            fadeOut(
+                                animationSpec =
+                                    tween(
+                                        durationMillis = 185,
+                                        delayMillis = 25,
+                                        easing = LinearEasing,
+                                    ),
+                                targetAlpha = 0f,
+                            )
+                    enter togetherWith exit
+                }
+
+                LiquidSwitcherTransition.FadeThrough -> {
+                    val enter =
+                        scaleIn(
+                            animationSpec =
+                                tween(
+                                    durationMillis = 220,
+                                    delayMillis = 120,
+                                    easing = LinearEasing,
+                                ),
+                            initialScale = 0.94f,
+                        ) +
+                            fadeIn(
+                                animationSpec =
+                                    tween(
+                                        durationMillis = 210,
+                                        delayMillis = 130,
+                                        easing = LinearEasing,
+                                    ),
+                                initialAlpha = 0f,
+                            )
+                    val exit =
+                        scaleOut(
+                            animationSpec = tween(durationMillis = 160, easing = LinearEasing),
+                            targetScale = 0.95f,
+                            transformOrigin = anchorOrigin,
+                        ) +
+                            fadeOut(
+                                animationSpec = tween(durationMillis = 150, easing = LinearEasing),
+                                targetAlpha = 0f,
+                            )
+                    enter togetherWith exit
+                }
+
+                LiquidSwitcherTransition.Crossfade -> {
+                    val enter =
+                        fadeIn(
+                            animationSpec =
+                                tween(
+                                    durationMillis = 240,
+                                    delayMillis = 70,
+                                    easing = LinearEasing,
+                                ),
+                            initialAlpha = 0f,
+                        )
+                    val exit =
+                        fadeOut(
+                            animationSpec = tween(durationMillis = 210, easing = LinearEasing),
+                            targetAlpha = 0f,
+                        )
+                    enter togetherWith exit
+                }
+            }
+
+        return ContentTransform(
+            targetContentEnter = base.targetContentEnter,
+            initialContentExit = base.initialContentExit,
+            targetContentZIndex = targetContentZIndex,
+            sizeTransform = null,
+        )
     }
 
     internal fun buildContentTransform(
@@ -285,17 +645,27 @@ internal object LiquidAnimatedSwitcherMotion {
         forward: Boolean,
         horizontalDirection: Int,
         bounds: TransitionDisplacementBounds,
-    ): ContentTransform =
-        when (selectedTransition) {
+    ): ContentTransform {
+        val spatialSlide =
+            LiquidMotion.spring(
+                performance = performance,
+                dampingRatio = LiquidMotion.ScreenSlideDampingRatio,
+                stiffness = LiquidMotion.ScreenSlideStiffness,
+                visibilityThreshold = IntOffset.VisibilityThreshold,
+            )
+        val spatialScale =
+            LiquidMotion.spring<Float>(
+                performance = performance,
+                dampingRatio = LiquidMotion.ScreenSettleDampingRatio,
+                stiffness = LiquidMotion.ScreenSettleStiffness,
+            )
+        val topBalancedOrigin = TransformOrigin(0.5f, 0.30f)
+
+        return when (selectedTransition) {
             LiquidSwitcherTransition.DirectionalHorizontal -> {
                 val enter =
                     slideInHorizontally(
-                        animationSpec =
-                            LiquidMotion.tween(
-                                performance = performance,
-                                durationMillis = 300,
-                                easing = LiquidMotion.EmphasizedDecelerate,
-                            ),
+                        animationSpec = spatialSlide,
                         initialOffsetX = {
                             horizontalDirection * minOf(it / 5, bounds.sharedHorizontalEnterPx)
                         },
@@ -304,8 +674,8 @@ internal object LiquidAnimatedSwitcherMotion {
                             animationSpec =
                                 LiquidMotion.tween(
                                     performance = performance,
-                                    durationMillis = 210,
-                                    delayMillis = 65,
+                                    durationMillis = 190,
+                                    delayMillis = 55,
                                     easing = LiquidMotion.EmphasizedDecelerate,
                                 )
                         )
@@ -314,7 +684,7 @@ internal object LiquidAnimatedSwitcherMotion {
                         animationSpec =
                             LiquidMotion.tween(
                                 performance = performance,
-                                durationMillis = 120,
+                                durationMillis = 115,
                                 easing = LiquidMotion.EmphasizedAccelerate,
                             ),
                         targetOffsetX = {
@@ -325,7 +695,7 @@ internal object LiquidAnimatedSwitcherMotion {
                             animationSpec =
                                 LiquidMotion.tween(
                                     performance = performance,
-                                    durationMillis = 95,
+                                    durationMillis = 85,
                                     easing = LiquidMotion.EmphasizedAccelerate,
                                 )
                         )
@@ -335,12 +705,7 @@ internal object LiquidAnimatedSwitcherMotion {
             LiquidSwitcherTransition.DirectionalVertical -> {
                 val enter =
                     slideInVertically(
-                        animationSpec =
-                            LiquidMotion.tween(
-                                performance = performance,
-                                durationMillis = 300,
-                                easing = LiquidMotion.EmphasizedDecelerate,
-                            ),
+                        animationSpec = spatialSlide,
                         initialOffsetY = {
                             (if (forward) 1 else -1) * minOf(it / 6, bounds.sharedVerticalEnterPx)
                         },
@@ -349,8 +714,8 @@ internal object LiquidAnimatedSwitcherMotion {
                             animationSpec =
                                 LiquidMotion.tween(
                                     performance = performance,
-                                    durationMillis = 210,
-                                    delayMillis = 65,
+                                    durationMillis = 190,
+                                    delayMillis = 55,
                                     easing = LiquidMotion.EmphasizedDecelerate,
                                 )
                         )
@@ -359,7 +724,7 @@ internal object LiquidAnimatedSwitcherMotion {
                         animationSpec =
                             LiquidMotion.tween(
                                 performance = performance,
-                                durationMillis = 120,
+                                durationMillis = 115,
                                 easing = LiquidMotion.EmphasizedAccelerate,
                             ),
                         targetOffsetY = {
@@ -370,7 +735,7 @@ internal object LiquidAnimatedSwitcherMotion {
                             animationSpec =
                                 LiquidMotion.tween(
                                     performance = performance,
-                                    durationMillis = 95,
+                                    durationMillis = 85,
                                     easing = LiquidMotion.EmphasizedAccelerate,
                                 )
                         )
@@ -380,23 +745,12 @@ internal object LiquidAnimatedSwitcherMotion {
             LiquidSwitcherTransition.LiquidMorph -> {
                 val enter =
                     scaleIn(
-                        animationSpec =
-                            LiquidMotion.tween(
-                                performance = performance,
-                                durationMillis = 300,
-                                delayMillis = 55,
-                                easing = LiquidMotion.EmphasizedDecelerate,
-                            ),
-                        initialScale = if (forward) 0.95f else 1.04f,
+                        animationSpec = spatialScale,
+                        initialScale = if (forward) 0.96f else 1.03f,
+                        transformOrigin = topBalancedOrigin,
                     ) +
                         slideInVertically(
-                            animationSpec =
-                                LiquidMotion.tween(
-                                    performance = performance,
-                                    durationMillis = 300,
-                                    delayMillis = 55,
-                                    easing = LiquidMotion.EmphasizedDecelerate,
-                                ),
+                            animationSpec = spatialSlide,
                             initialOffsetY = {
                                 if (forward) bounds.morphDriftPx else -bounds.morphDriftPx
                             },
@@ -405,8 +759,8 @@ internal object LiquidAnimatedSwitcherMotion {
                             animationSpec =
                                 LiquidMotion.tween(
                                     performance = performance,
-                                    durationMillis = 220,
-                                    delayMillis = 55,
+                                    durationMillis = 200,
+                                    delayMillis = 45,
                                     easing = LiquidMotion.EmphasizedDecelerate,
                                 )
                         )
@@ -415,16 +769,17 @@ internal object LiquidAnimatedSwitcherMotion {
                         animationSpec =
                             LiquidMotion.tween(
                                 performance = performance,
-                                durationMillis = 110,
+                                durationMillis = 105,
                                 easing = LiquidMotion.EmphasizedAccelerate,
                             ),
-                        targetScale = if (forward) 1.03f else 0.96f,
+                        targetScale = if (forward) 1.025f else 0.965f,
+                        transformOrigin = topBalancedOrigin,
                     ) +
                         fadeOut(
                             animationSpec =
                                 LiquidMotion.tween(
                                     performance = performance,
-                                    durationMillis = 95,
+                                    durationMillis = 90,
                                     easing = LiquidMotion.EmphasizedAccelerate,
                                 )
                         )
@@ -438,7 +793,8 @@ internal object LiquidAnimatedSwitcherMotion {
                     animationSpec =
                         LiquidMotion.tween(
                             performance = performance,
-                            durationMillis = 200,
+                            durationMillis = 190,
+                            delayMillis = 30,
                             easing = LiquidMotion.EmphasizedDecelerate,
                         )
                 ) togetherWith
@@ -446,7 +802,7 @@ internal object LiquidAnimatedSwitcherMotion {
                         animationSpec =
                             LiquidMotion.tween(
                                 performance = performance,
-                                durationMillis = 140,
+                                durationMillis = 110,
                                 easing = LiquidMotion.EmphasizedAccelerate,
                             )
                     )
@@ -458,8 +814,8 @@ internal object LiquidAnimatedSwitcherMotion {
                         animationSpec =
                             LiquidMotion.tween(
                                 performance = performance,
-                                durationMillis = 210,
-                                delayMillis = 70,
+                                durationMillis = 200,
+                                delayMillis = 80,
                                 easing = LiquidMotion.EmphasizedDecelerate,
                             )
                     ) +
@@ -467,11 +823,12 @@ internal object LiquidAnimatedSwitcherMotion {
                             animationSpec =
                                 LiquidMotion.tween(
                                     performance = performance,
-                                    durationMillis = 260,
-                                    delayMillis = 70,
+                                    durationMillis = 240,
+                                    delayMillis = 80,
                                     easing = LiquidMotion.EmphasizedDecelerate,
                                 ),
-                            initialScale = 0.94f,
+                            initialScale = 0.95f,
+                            transformOrigin = topBalancedOrigin,
                         )
                 val exit =
                     fadeOut(
@@ -490,52 +847,48 @@ internal object LiquidAnimatedSwitcherMotion {
                                     easing = LiquidMotion.EmphasizedAccelerate,
                                 ),
                             targetScale = 0.97f,
+                            transformOrigin = topBalancedOrigin,
                         )
                 enter togetherWith exit
             }
 
             LiquidSwitcherTransition.SlideHorizontal -> {
-                val slideSpec =
-                    LiquidMotion.spring(
-                        performance = performance,
-                        dampingRatio = 0.98f,
-                        stiffness = 380f,
-                        visibilityThreshold = IntOffset.VisibilityThreshold,
-                    )
                 if (forward) {
                     val enter =
                         slideInHorizontally(
-                            animationSpec = slideSpec,
+                            animationSpec = spatialSlide,
                             initialOffsetX = { horizontalDirection * it },
                         ) +
                             fadeIn(
                                 animationSpec =
                                     LiquidMotion.tween(
                                         performance = performance,
-                                        durationMillis = 80,
+                                        durationMillis = 150,
+                                        delayMillis = 25,
                                         easing = LiquidMotion.EmphasizedDecelerate,
                                     ),
-                                initialAlpha = 0.85f,
+                                initialAlpha = 0f,
                             )
                     val exit =
                         slideOutHorizontally(
-                            animationSpec = slideSpec,
-                            targetOffsetX = { -horizontalDirection * (it * 0.30f).roundToInt() },
+                            animationSpec = spatialSlide,
+                            targetOffsetX = { -horizontalDirection * (it * 0.24f).roundToInt() },
                         ) +
                             scaleOut(
                                 animationSpec =
                                     LiquidMotion.tween(
                                         performance = performance,
-                                        durationMillis = 200,
+                                        durationMillis = 140,
                                         easing = LiquidMotion.EmphasizedAccelerate,
                                     ),
-                                targetScale = 0.96f,
+                                targetScale = 0.97f,
+                                transformOrigin = topBalancedOrigin,
                             ) +
                             fadeOut(
                                 animationSpec =
                                     LiquidMotion.tween(
                                         performance = performance,
-                                        durationMillis = 140,
+                                        durationMillis = 90,
                                         easing = LiquidMotion.EmphasizedAccelerate,
                                     )
                             )
@@ -543,37 +896,33 @@ internal object LiquidAnimatedSwitcherMotion {
                 } else {
                     val enter =
                         slideInHorizontally(
-                            animationSpec = slideSpec,
-                            initialOffsetX = { horizontalDirection * (it * 0.28f).roundToInt() },
+                            animationSpec = spatialSlide,
+                            initialOffsetX = { horizontalDirection * (it * 0.22f).roundToInt() },
                         ) +
                             scaleIn(
-                                animationSpec =
-                                    LiquidMotion.tween(
-                                        performance = performance,
-                                        durationMillis = 240,
-                                        easing = LiquidMotion.EmphasizedDecelerate,
-                                    ),
-                                initialScale = 0.96f,
+                                animationSpec = spatialScale,
+                                initialScale = 0.97f,
+                                transformOrigin = topBalancedOrigin,
                             ) +
                             fadeIn(
                                 animationSpec =
                                     LiquidMotion.tween(
                                         performance = performance,
-                                        durationMillis = 180,
-                                        delayMillis = 30,
+                                        durationMillis = 175,
+                                        delayMillis = 45,
                                         easing = LiquidMotion.EmphasizedDecelerate,
                                     )
                             )
                     val exit =
                         slideOutHorizontally(
-                            animationSpec = slideSpec,
+                            animationSpec = spatialSlide,
                             targetOffsetX = { -horizontalDirection * it },
                         ) +
                             fadeOut(
                                 animationSpec =
                                     LiquidMotion.tween(
                                         performance = performance,
-                                        durationMillis = 150,
+                                        durationMillis = 110,
                                         easing = LiquidMotion.EmphasizedAccelerate,
                                     )
                             )
@@ -582,49 +931,44 @@ internal object LiquidAnimatedSwitcherMotion {
             }
 
             LiquidSwitcherTransition.SlideVertical -> {
-                val slideSpec =
-                    LiquidMotion.spring(
-                        performance = performance,
-                        dampingRatio = 0.98f,
-                        stiffness = 380f,
-                        visibilityThreshold = IntOffset.VisibilityThreshold,
-                    )
                 if (forward) {
                     val enter =
                         slideInVertically(
-                            animationSpec = slideSpec,
+                            animationSpec = spatialSlide,
                             initialOffsetY = { minOf(it, bounds.maxSlideVerticalPx) },
                         ) +
                             fadeIn(
                                 animationSpec =
                                     LiquidMotion.tween(
                                         performance = performance,
-                                        durationMillis = 110,
+                                        durationMillis = 175,
+                                        delayMillis = 35,
                                         easing = LiquidMotion.EmphasizedDecelerate,
                                     ),
-                                initialAlpha = 0.78f,
+                                initialAlpha = 0f,
                             )
                     val exit =
                         slideOutVertically(
-                            animationSpec = slideSpec,
+                            animationSpec = spatialSlide,
                             targetOffsetY = {
-                                -(minOf(it, bounds.maxSlideVerticalPx) * 0.14f).roundToInt()
+                                -(minOf(it, bounds.maxSlideVerticalPx) * 0.12f).roundToInt()
                             },
                         ) +
                             scaleOut(
                                 animationSpec =
                                     LiquidMotion.tween(
                                         performance = performance,
-                                        durationMillis = 180,
+                                        durationMillis = 135,
                                         easing = LiquidMotion.EmphasizedAccelerate,
                                     ),
-                                targetScale = 0.96f,
+                                targetScale = 0.97f,
+                                transformOrigin = topBalancedOrigin,
                             ) +
                             fadeOut(
                                 animationSpec =
                                     LiquidMotion.tween(
                                         performance = performance,
-                                        durationMillis = 120,
+                                        durationMillis = 90,
                                         easing = LiquidMotion.EmphasizedAccelerate,
                                     )
                             )
@@ -632,39 +976,35 @@ internal object LiquidAnimatedSwitcherMotion {
                 } else {
                     val enter =
                         slideInVertically(
-                            animationSpec = slideSpec,
+                            animationSpec = spatialSlide,
                             initialOffsetY = {
-                                -(minOf(it, bounds.maxSlideVerticalPx) * 0.12f).roundToInt()
+                                -(minOf(it, bounds.maxSlideVerticalPx) * 0.10f).roundToInt()
                             },
                         ) +
                             scaleIn(
-                                animationSpec =
-                                    LiquidMotion.tween(
-                                        performance = performance,
-                                        durationMillis = 240,
-                                        easing = LiquidMotion.EmphasizedDecelerate,
-                                    ),
-                                initialScale = 0.96f,
+                                animationSpec = spatialScale,
+                                initialScale = 0.97f,
+                                transformOrigin = topBalancedOrigin,
                             ) +
                             fadeIn(
                                 animationSpec =
                                     LiquidMotion.tween(
                                         performance = performance,
-                                        durationMillis = 180,
-                                        delayMillis = 35,
+                                        durationMillis = 175,
+                                        delayMillis = 45,
                                         easing = LiquidMotion.EmphasizedDecelerate,
                                     )
                             )
                     val exit =
                         slideOutVertically(
-                            animationSpec = slideSpec,
+                            animationSpec = spatialSlide,
                             targetOffsetY = { minOf(it, bounds.maxSlideVerticalPx) },
                         ) +
                             fadeOut(
                                 animationSpec =
                                     LiquidMotion.tween(
                                         performance = performance,
-                                        durationMillis = 150,
+                                        durationMillis = 110,
                                         easing = LiquidMotion.EmphasizedAccelerate,
                                     )
                             )
@@ -675,21 +1015,16 @@ internal object LiquidAnimatedSwitcherMotion {
             LiquidSwitcherTransition.SharedAxisDepth -> {
                 val enter =
                     scaleIn(
-                        animationSpec =
-                            LiquidMotion.tween(
-                                performance = performance,
-                                durationMillis = 300,
-                                delayMillis = 65,
-                                easing = LiquidMotion.EmphasizedDecelerate,
-                            ),
-                        initialScale = if (forward) 0.90f else 1.06f,
+                        animationSpec = spatialScale,
+                        initialScale = if (forward) 0.92f else 1.05f,
+                        transformOrigin = topBalancedOrigin,
                     ) +
                         fadeIn(
                             animationSpec =
                                 LiquidMotion.tween(
                                     performance = performance,
-                                    durationMillis = 210,
-                                    delayMillis = 65,
+                                    durationMillis = 200,
+                                    delayMillis = 55,
                                     easing = LiquidMotion.EmphasizedDecelerate,
                                 )
                         )
@@ -698,22 +1033,24 @@ internal object LiquidAnimatedSwitcherMotion {
                         animationSpec =
                             LiquidMotion.tween(
                                 performance = performance,
-                                durationMillis = 110,
+                                durationMillis = 105,
                                 easing = LiquidMotion.EmphasizedAccelerate,
                             ),
-                        targetScale = if (forward) 1.06f else 0.92f,
+                        targetScale = if (forward) 1.05f else 0.93f,
+                        transformOrigin = topBalancedOrigin,
                     ) +
                         fadeOut(
                             animationSpec =
                                 LiquidMotion.tween(
                                     performance = performance,
-                                    durationMillis = 95,
+                                    durationMillis = 90,
                                     easing = LiquidMotion.EmphasizedAccelerate,
                                 )
                         )
                 enter togetherWith exit
             }
         }
+    }
 
     private fun sizeTransform(
         performance: LiquidGlassPerformanceState,

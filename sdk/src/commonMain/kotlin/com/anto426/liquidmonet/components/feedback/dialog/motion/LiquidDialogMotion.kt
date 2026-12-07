@@ -11,26 +11,26 @@ import com.anto426.liquidmonet.motion.LiquidMotion
 
 internal object LiquidDialogMotion {
     fun enter(performance: LiquidGlassPerformanceState): EnterTransition =
-        fadeIn(LiquidMotion.tween(performance, 180))
+        fadeIn(LiquidMotion.tween(performance, 180, LiquidMotion.EmphasizedDecelerate))
 
     fun exit(performance: LiquidGlassPerformanceState): ExitTransition =
-        fadeOut(LiquidMotion.tween(performance, 140))
+        fadeOut(LiquidMotion.tween(performance, 130, LiquidMotion.EmphasizedAccelerate))
 
     fun panelEnter(performance: LiquidGlassPerformanceState): EnterTransition =
         scaleIn(
             animationSpec =
                 LiquidMotion.spring(
                     performance,
-                    LiquidMotion.SpatialDampingRatio,
-                    LiquidMotion.SpatialStiffness,
+                    dampingRatio = 0.88f,
+                    stiffness = 400f,
                 ),
-            initialScale = 0.92f,
+            initialScale = 0.93f,
         ) +
             fadeIn(
                 animationSpec =
                     LiquidMotion.tween(
                         performance,
-                        LiquidMotion.StandardDurationMillis,
+                        200,
                         LiquidMotion.EmphasizedDecelerate,
                     )
             )
@@ -40,16 +40,16 @@ internal object LiquidDialogMotion {
             animationSpec =
                 LiquidMotion.spring(
                     performance,
-                    LiquidMotion.SnappyDampingRatio,
+                    LiquidMotion.ScreenSettleDampingRatio,
                     LiquidMotion.SnappyStiffness,
                 ),
-            targetScale = 0.96f,
+            targetScale = 0.95f,
         ) +
             fadeOut(
                 animationSpec =
                     LiquidMotion.tween(
                         performance,
-                        LiquidMotion.FastDurationMillis,
+                        130,
                         LiquidMotion.EmphasizedAccelerate,
                     )
             )

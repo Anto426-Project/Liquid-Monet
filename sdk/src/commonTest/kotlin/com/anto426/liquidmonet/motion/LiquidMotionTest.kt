@@ -143,4 +143,24 @@ class LiquidMotionTest {
             }
         }
     }
+
+    @Test
+    fun predictivePopPropagatesSharedZOrderAcrossAllPresets() {
+        val performance = LiquidGlassPerformanceState.Fallback
+        val zOrder = TransitionZOrderState<String>()
+        val pushedZ = zOrder.resolve("home", "detail", forward = true, layered = true)
+        val poppedZ = zOrder.resolve("detail", "home", forward = false, layered = true)
+        assertTrue(poppedZ < pushedZ)
+
+        LiquidSwitcherTransition.entries.forEach { preset ->
+            val transform =
+                LiquidAnimatedSwitcherMotion.buildPredictivePopTransform(
+                    performance = performance,
+                    selectedTransition = preset,
+                    swipeEdge = 0,
+                    targetContentZIndex = poppedZ,
+                )
+            assertEquals(poppedZ, transform.targetContentZIndex)
+        }
+    }
 }

@@ -30,6 +30,21 @@ internal fun LiquidExpandableContent(
     label: String = "LiquidExpandableContent",
     content: @Composable AnimatedVisibilityScope.() -> Unit,
 ) {
+    // Under reduced motion (EnterTransition.None + ExitTransition.None), unmount immediately when
+    // collapsed instead of letting a previously active AnimatedVisibility transition linger.
+    if (enter == EnterTransition.None && exit == ExitTransition.None) {
+        if (visible) {
+            AnimatedVisibility(
+                visible = true,
+                modifier = modifier,
+                enter = EnterTransition.None,
+                exit = ExitTransition.None,
+                label = label,
+                content = content,
+            )
+        }
+        return
+    }
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
