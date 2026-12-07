@@ -1,27 +1,32 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 compileSdk = "37"
 compileSdkMinor = "1"
 targetSdk = "37"
 minSdk = "24"
 coreKtx = "1.19.1"
-compose = "1.13.0"
+compose = "1.13.1"
 # Android Material3 version aligned with the UniApp catalog.
 material3 = "1.5.0"
 lifecycle = "2.11.1"
 activityCompose = "1.13.0"
-composeMultiplatform = "1.12.2"
-material3Multiplatform = "1.12.0-alpha03"
+composeMultiplatform = "1.13.0"
+material3Multiplatform = "1.13.0"
 datetime = "0.8.0"
 coroutines = "1.11.0"
 navigationEvent = "1.1.0"
+navigation3 = "1.2.0"
+kotlinxSerialization = "1.13.0"
 errorProneAnnotations = "2.53.0"
 
 [libraries]
 androidx-test-espresso-core = { module = "androidx.test.espresso:espresso-core", version = "3.7.0" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-lifecycle-runtime = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
+androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
+jetbrains-navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui", version.ref = "compose" }
 androidx-compose-graphics = { group = "androidx.compose.ui", name = "ui-graphics", version.ref = "compose" }
@@ -41,3 +46,4 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 android-kotlin-multiplatform-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

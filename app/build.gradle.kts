@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -65,6 +66,10 @@ dependencies {
     implementation(libs.androidx.compose.preview)
     // Resolve Material3 from the same publication as the SDK, preventing Android ABI drift.
     implementation(libs.compose.material3.multiplatform)
+    implementation(libs.jetbrains.navigation3.ui)
+    implementation(libs.navigationevent.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.kotlinx.serialization.json)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     // Compose's transitive Espresso 3.5 still reflects into InputManager on modern Android.
     androidTestImplementation(libs.androidx.test.espresso.core)
